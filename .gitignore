@@ -22,3 +22,6 @@ wallpapers/*
 *.log
 .DS_Store
 Thumbs.db
+
+# Local promo video render workspace (large binary media)
+promo/

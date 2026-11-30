@@ -40,6 +40,7 @@ ZH_MARKER = "AGY_ZH_ENGINE_START"
 SLIDER_MARKER = "__AG_CODEX_EFFORT_SLIDER_START__"
 WALLPAPER_PRELOAD_MARKER = "__AGY_WALLPAPER_PRELOAD_START__"
 WALLPAPER_IPC_MARKER = "__AGY_WALLPAPER_IPC_START__"
+MODEL_BADGE_MARKER = "__AGY_MODEL_BADGE_START__"
 LS_CSRF_RE = re.compile(r"baseLsArgs\)\(\{[^}]*\bcsrfToken\s*:\s*csrf\b")
 DEBUG_ARGS = [
     "--remote-debugging-port=0",
@@ -160,6 +161,7 @@ def inspect_asar(asar_path: Path) -> dict:
     has_slider = SLIDER_MARKER in preload
     has_ls_csrf = bool(LS_CSRF_RE.search(ls_text))
     has_wallpaper = (WALLPAPER_PRELOAD_MARKER in preload) and (WALLPAPER_IPC_MARKER in main_text)
+    has_model_badge = MODEL_BADGE_MARKER in preload
     return {
         "exists": True,
         "version": version,
@@ -167,7 +169,8 @@ def inspect_asar(asar_path: Path) -> dict:
         "has_slider": has_slider,
         "has_ls_csrf": has_ls_csrf,
         "has_wallpaper": has_wallpaper,
-        "is_official": (not has_zh) and (not has_slider) and (not has_ls_csrf) and (not has_wallpaper),
+        "has_model_badge": has_model_badge,
+        "is_official": (not has_zh) and (not has_slider) and (not has_ls_csrf) and (not has_wallpaper) and (not has_model_badge),
     }
 
 
@@ -223,11 +226,13 @@ def verify_asar_integrity(asar_path: Path, expected_version: str | None = None) 
         raise RuntimeError("Effort slider marker missing after patch")
     if WALLPAPER_PRELOAD_MARKER not in preload_text:
         raise RuntimeError("Wallpaper preload marker missing after patch")
+    if (MODS_DIR / "model-badge" / "model-badge.js").is_file() and MODEL_BADGE_MARKER not in preload_text:
+        raise RuntimeError("Model badge marker missing after patch")
     if main_text is not None and WALLPAPER_IPC_MARKER not in main_text:
         raise RuntimeError("Wallpaper IPC marker missing in dist/main.js")
     if ls_text is not None and not LS_CSRF_RE.search(ls_text):
         raise RuntimeError("Language server CSRF credential marker missing in baseLsArgs inside dist/languageServer.js")
-    print(f"[OK] app.asar 完整性校验通过（共校验 {checked} 个条目，v{pkg_version}，汉化 + 滑条 + 额度凭据 + 自定义壁纸工坊均已就位）")
+    print(f"[OK] app.asar 完整性校验通过（共校验 {checked} 个条目，v{pkg_version}，汉化 + 滑条 + 额度凭据 + 壁纸工坊 + 模型光圈均已就位）")
 
 
 def official_backup_path(version: str) -> Path:
@@ -390,6 +395,7 @@ def cmd_status(app_dir: Path) -> int:
     print(f"  [2] 推理滑条 : {'已注入' if info['has_slider'] else '未注入（需重新装入）'}")
     print(f"  [3] 额度条   : {'插件已安装' if dash_ok else '插件缺失'} / 本地凭据: {'已注入' if info['has_ls_csrf'] else '未注入（需重新装入）'}")
     print(f"  [4] 壁纸工坊 : {'已注入' if info['has_wallpaper'] else '未注入（需重新装入）'}")
+    print(f"  [5] 模型光圈 : {'已注入' if info.get('has_model_badge') else '未注入（需重新装入）'}")
     print(f"  官方原版备份 : {bak if (bak and bak.is_file()) else '尚未生成（首次装入时自动保存）'}")
     print("=" * 60)
     return 0
@@ -522,7 +528,7 @@ def cmd_launch(app_dir: Path, from_launcher: bool = False, extra_args: list[str]
     info = inspect_asar(asar)
     dash_ok = (plugin_dir() / "plugin.json").is_file()
 
-    if info["exists"] and info["has_zh"] and info["has_slider"] and info["has_ls_csrf"] and info["has_wallpaper"] and dash_ok:
+    if info["exists"] and info["has_zh"] and info["has_slider"] and info["has_ls_csrf"] and info["has_wallpaper"] and info.get("has_model_badge") and dash_ok:
         # Fast path: everything already patched & installed, launch immediately!
         launch_antigravity(app_dir, extra_args=extra_args)
         return 0
@@ -701,9 +707,9 @@ def cmd_menu(app_dir: Path) -> int:
         if os.name == "nt":
             os.system("cls")
         print("=" * 60)
-        print("  Antigravity Suite (汉化 + 推理滑条 + 额度条 + 自定义壁纸)")
+        print("  Antigravity Suite (汉化 + 推理滑条 + 额度条 + 自定义壁纸 + 模型光圈)")
         print("=" * 60)
-        print("  [1] 重新装入全部 4 项增强并启动 Antigravity")
+        print("  [1] 重新装入全部 5 项增强并启动 Antigravity")
         print("  [2] 智能启动 Antigravity（官方更新后自动重装）")
         print("  [3] 查看当前安装状态")
         print("  [4] 还原当前版本官方原版 Antigravity")

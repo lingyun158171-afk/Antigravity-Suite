@@ -1,7 +1,7 @@
-# Antigravity Suite（反重力四合一增强套件）
+# Antigravity Suite（反重力五合一增强套件）
 
-> 专为 **Google Antigravity (Windows v2.34+ / v2.35+)** 打造的一站式增强套件：
-> **自定义壁纸与主题工坊 + Apple 级 120fps 推理等级滑条 + 底栏额度/速度仪表盘 + 零冲突一键汉化 + 官方更新自动重装。**
+> 专为 **Google Antigravity (Windows v2.34+ / v2.35+ / v2.36+)** 打造的一站式增强套件：
+> **自定义壁纸与主题工坊 + 模型头像与呼吸光圈 + Apple 级 120fps 推理等级滑条 + 底栏额度/速度仪表盘 + 零冲突一键汉化 + 官方更新自动重装。**
 
 ---
 
@@ -25,18 +25,26 @@
   - 3 层独立 GPU `will-change: opacity` 面板底漆板 + `translate3d` 物理滑块，拖动 4 根滑条全程满帧 120fps 丝滑；
   - **彻底告别老主题插件的「模型菜单点不动 / 卡死」Bug**：绝不篡改 `:root --background`、绝不触碰 `[data-base-ui-portal]` / `[role="menu"]` / `z-index: 99999` / `:has()`。
 
-### 2. Apple 级 120fps 推理等级滑条
+### 2. 模型头像与呼吸光圈展示（v1.1.0 原创重磅新增 ✨）
+- **元素/品牌专属圆章与双层光圈**：每条 AI 回复顶部自动展示对应的模型圆章头像、完整模型名与推理档位胶囊，多模型混聊一目了然：
+  - `Gemini 4 Neon` → **`Ne`**（霓虹紫青） · `Gemini 4 Argon` → **`Ar`**（靛蓝紫） · `Gemini 4 Hydrogen` → **`H`**（冰蓝青） · `Gemini 4 Carbon` → **`C`**（铂银石墨）
+  - `Claude Opus` → **`Op`**（暖珊瑚橙） · `Claude Sonnet` → **`So`**（帝王琥珀金） · `Claude Haiku` → **`Hk`**（樱花玫瑰红）
+  - `Gemini 3.8 Flash` → **`Fl`**（琥珀金） · `GPT-OSS` → **`G`**（翡翠绿） · `Orchestrator` → **`Or`**（棱镜紫粉）
+- **120fps 旋转流光呼吸动效**：思考/生成中外圈呈现纯 GPU 旋转流光光圈 + `Thinking...` 柔和扫光；回复完成后自动收敛为静谧微光环，零后台动画耗电。
+- **真实历史精准还原**：直接读取 React Fiber 中的 `generatorModel` 与实时模型目录，中途切换多个模型也不串台。
+
+### 3. Apple 级 120fps 推理等级滑条
 - 在模型选择菜单底部提供可视化的推理等级滑条（Low / Medium / High / Extra 等档位），支持流光星空渐变视觉。
 - 深度性能优化：全 GPU `translate3d` 滑块 + 固定宽度 `clip-path` 揭示 + 抬手延迟提交 React 状态 + 临界阻尼弹簧回弹，并与汉化引擎物理隔离，拖动零掉帧。
 
-### 3. 底栏实时额度 / 速度 / 上下文仪表盘
+### 4. 底栏实时额度 / 速度 / 上下文仪表盘
 - 集成 `antigrative-dashboard` (`antigravity-pulse`)，自动为 `languageServer.js` 补齐本地凭据参数并以调试端口拉起，实时显示 token/s 速度、5 小时 / 周额度进度与上下文占用率。
 
-### 4. 一键中文汉化（零冲突自动集成）
+### 5. 一键中文汉化（零冲突自动集成）
 - 遵循原作者版权声明，本仓库**不二次打包分发**汉化源码；首次安装时自动从原作者官方 GitHub 仓库拉取原版，并在本机应用 2 行免疫补丁（跳过 `data-ag-localization-skip` 区域），彻底消除汉化与滑条/壁纸之间的 DOM 冲突。
 
-### 5. 防更新丢失 & 安全兜底机制
-- **智能启动器**：通过桌面 `Antigravity (增强版)` 快捷方式启动；平时秒开，一旦检测到 Antigravity 官方自动升级了新版本，自动备份新版原版 `app.asar` 并重新注入全部四件套。
+### 6. 防更新丢失 & 安全兜底机制
+- **智能启动器**：通过桌面 `Antigravity (增强版)` 快捷方式启动；平时秒开，一旦检测到 Antigravity 官方自动升级了新版本，自动备份新版原版 `app.asar` 并重新注入全部五件套。
 - **企业级安全校验**：每次写入前自动备份当前版本官方原版 `app.asar`，注入后执行 `node --check` 语法门禁 + 全部条目 SHA-256 逐字节完整性校验；任何一步异常都会**自动秒级回滚至官方原版**，绝不损坏软件。
 
 ---
@@ -44,7 +52,7 @@
 ## 环境要求
 
 - **操作系统**：Windows 10 / 11 (x64)
-- **Antigravity 客户端**：已安装官方 Windows 版（已实测支持 `v2.34.0` / `v2.35.1` / `v2.35.2`）
+- **Antigravity 客户端**：已安装官方 Windows 版（已实测支持 `v2.34.0` / `v2.35.1` / `v2.35.2` / `v2.36.0`）
 - **运行环境**：
   - [Python 3.10+](https://www.python.org/)（已加入 PATH）
   - [Node.js 18+](https://nodejs.org/)（已加入 PATH）
@@ -98,6 +106,7 @@ Antigravity-Suite/
 ├── apply_slider_inplace.cjs     # asar 原地补丁器（滑条 + 壁纸工坊 + 额度凭据）
 ├── mods/
 │   ├── wallpaper/               # 原创自定义壁纸与毛玻璃主题工坊（120fps）
+│   ├── model-badge/             # 原创模型圆章头像与呼吸光圈模块（v1.1.0 新增）
 │   ├── effort-slider/           # 深度优化 120fps 推理等级滑条（MIT）
 │   └── dashboard/               # 底栏额度/速度仪表盘插件（MIT）
 ├── wallpapers/                  # 你的本地自定义壁纸与配置文件目录

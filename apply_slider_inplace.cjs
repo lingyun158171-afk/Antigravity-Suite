@@ -17,11 +17,14 @@ const PATCH_ASAR = path.join(SLIDER_DIR, "tools", "patch-asar.cjs");
 const WALLPAPER_DIR = path.join(SUITE_DIR, "mods", "wallpaper");
 const WALLPAPER_JS = path.join(WALLPAPER_DIR, "wallpaper.js");
 const WALLPAPER_MAIN_IPC = path.join(WALLPAPER_DIR, "main-ipc.js");
+const MODEL_BADGE_JS = path.join(SUITE_DIR, "mods", "model-badge", "model-badge.js");
 
 const WP_PRELOAD_START = "/* __AGY_WALLPAPER_PRELOAD_START__ */";
 const WP_PRELOAD_END = "/* __AGY_WALLPAPER_PRELOAD_END__ */";
 const WP_IPC_START = "/* __AGY_WALLPAPER_IPC_START__ */";
 const WP_IPC_END = "/* __AGY_WALLPAPER_IPC_END__ */";
+const MB_PRELOAD_START = "/* __AGY_MODEL_BADGE_START__ */";
+const MB_PRELOAD_END = "/* __AGY_MODEL_BADGE_END__ */";
 
 const {
   parseAsarArchive,
@@ -84,6 +87,37 @@ function buildWallpaperPreloadSnippet(wallpaperCode) {
   ].join("\n");
 }
 
+function buildModelBadgePreloadSnippet(badgeCode) {
+  const inlinedBadge = JSON.stringify(badgeCode);
+  return [
+    "",
+    MB_PRELOAD_START,
+    "try {",
+    "  const __agyModelBadgeCode = " + inlinedBadge + ";",
+    "  const __agyInjectModelBadge = () => {",
+    "    try {",
+    "      if (electron_1 && electron_1.webFrame && typeof electron_1.webFrame.executeJavaScript === 'function') {",
+    "        void electron_1.webFrame.executeJavaScript(__agyModelBadgeCode);",
+    "      }",
+    "    } catch (err) {",
+    "      console.error('[AgyModelBadge] webFrame executeJavaScript error:', err);",
+    "    }",
+    "  };",
+    "  if (typeof window !== 'undefined' && typeof document !== 'undefined') {",
+    "    if (document.readyState === 'loading') {",
+    "      window.addEventListener('DOMContentLoaded', __agyInjectModelBadge, { once: true });",
+    "    } else {",
+    "      __agyInjectModelBadge();",
+    "    }",
+    "  }",
+    "} catch (err) {",
+    "  console.error('[AgyModelBadge] Preload bootstrap error:', err);",
+    "}",
+    MB_PRELOAD_END,
+    ""
+  ].join("\n");
+}
+
 function main() {
   const target = process.argv[2];
   if (!target) {
@@ -109,6 +143,8 @@ function main() {
         .readFileSync(WALLPAPER_MAIN_IPC, "utf8")
         .replace('"__AGY_SUITE_WALLPAPER_DIR__"', JSON.stringify(wallpaperDir))
     : "";
+  const hasModelBadge = fs.existsSync(MODEL_BADGE_JS);
+  const modelBadgeCode = hasModelBadge ? fs.readFileSync(MODEL_BADGE_JS, "utf8") : "";
 
   const rawAsar = fs.readFileSync(asarPath);
   const { header, payload } = parseAsarArchive(rawAsar);
@@ -117,15 +153,19 @@ function main() {
     throw new Error("Missing dist/preload.js in app.asar");
   }
 
-  // 1. Patch dist/preload.js (effort slider + wallpaper bridge & renderer)
+  // 1. Patch dist/preload.js (effort slider + wallpaper bridge & renderer + model badge)
   const preloadEntry = distFiles["preload.js"];
   const origPreload = payload
     .subarray(Number(preloadEntry.offset), Number(preloadEntry.offset) + preloadEntry.size)
     .toString("utf8");
-  const cleanPreload = stripMarkedBlock(stripExistingPreloadPatch(origPreload), WP_PRELOAD_START, WP_PRELOAD_END);
+  let cleanPreload = stripMarkedBlock(stripExistingPreloadPatch(origPreload), WP_PRELOAD_START, WP_PRELOAD_END);
+  cleanPreload = stripMarkedBlock(cleanPreload, MB_PRELOAD_START, MB_PRELOAD_END);
   let patchedPreload = buildPatchedPreloadSource(cleanPreload, clientCode);
   if (hasWallpaperFiles) {
     patchedPreload += buildWallpaperPreloadSnippet(wallpaperCode);
+  }
+  if (hasModelBadge) {
+    patchedPreload += buildModelBadgePreloadSnippet(modelBadgeCode);
   }
 
   const replacements = new Map([["dist/preload.js", Buffer.from(patchedPreload, "utf8")]]);
@@ -175,6 +215,9 @@ function main() {
   }
   if (hasWallpaperFiles && !vPreText.includes(WP_PRELOAD_START)) {
     throw new Error("Verification failed: wallpaper marker missing in dist/preload.js");
+  }
+  if (hasModelBadge && !vPreText.includes(MB_PRELOAD_START)) {
+    throw new Error("Verification failed: model-badge marker missing in dist/preload.js");
   }
   if (hasWallpaperFiles && vDist["main.js"]) {
     const vMain = vDist["main.js"];
