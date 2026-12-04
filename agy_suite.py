@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Antigravity 增强套件统一管理与智能启动器 (汉化 + 推理等级滑条 + 额度条)
+"""Antigravity 增强套件统一管理与智能启动器 (汉化 + 推理等级滑条 + 液态玻璃壁纸工坊 + 模型光圈)
 
 用法:
   python agy_suite.py launch          # 智能启动：已注入直接秒开；若官方刚更新则自动重注入后启动
-  python agy_suite.py patch [--launch]# 强制基于当前版本官方备份重新注入汉化 + 滑条 + 额度条检查
+  python agy_suite.py patch [--launch]# 强制基于当前版本官方备份重新注入四合一增强
   python agy_suite.py restore         # 还原当前版本的官方原版 app.asar
   python agy_suite.py status          # 查看版本、各增强组件和备份状态
-  python agy_suite.py update-mods     # 从 GitHub 更新汉化 / 滑条 / 额度条三个组件源码
+  python agy_suite.py update-mods     # 从 GitHub 更新上游一键汉化组件源码
   python agy_suite.py setup-shortcut  # 将快捷方式指向静默智能启动器（保留官方图标）
 """
 from __future__ import annotations
@@ -32,7 +32,6 @@ MODS_DIR = SUITE_DIR / "mods"
 BACKUPS_DIR = SUITE_DIR / "backups"
 LOC_DIR = MODS_DIR / "localization"
 SLIDER_DIR = MODS_DIR / "effort-slider"
-DASH_DIR = MODS_DIR / "dashboard"
 SLIDER_HELPER = SUITE_DIR / "apply_slider_inplace.cjs"
 VBS_LAUNCHER = SUITE_DIR / "launch_agy.vbs"
 
@@ -53,12 +52,6 @@ GITHUB_MODS = {
         "repo": "QingniaoDawn/Antigravity-YiJianHanHua",
         "dest": LOC_DIR,
         "required": ["localize.py", "engine.js", "zh_data.json"],
-    },
-    "dashboard": {
-        "name": "额度/速度仪表盘 (antigrative-dashboard)",
-        "repo": "ATtacK030130/antigrative-dashboard",
-        "dest": DASH_DIR,
-        "required": ["manage.py", "plugin.json"],
     },
 }
 
@@ -136,15 +129,6 @@ def ensure_localization_mod() -> bool:
 def default_app_dir() -> Path:
     local = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
     return local / "Programs" / "antigravity"
-
-
-def plugin_dir() -> Path:
-    return Path.home() / ".gemini" / "config" / "plugins" / "antigravity-pulse"
-
-
-def pulse_settings_path() -> Path:
-    local = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-    return local / "AntigravityPulse" / "settings.json"
 
 
 def read_asar_header_and_entries(asar_path: Path, entry_paths: list[str]) -> tuple[dict, dict[str, bytes]]:
@@ -348,37 +332,6 @@ def stop_antigravity(app_dir: Path) -> None:
             time.sleep(0.3)
 
 
-def ensure_dashboard_plugin() -> bool:
-    pdir = plugin_dir()
-    if (pdir / "plugin.json").is_file():
-        # Make sure settings.json is not explicitly disabled
-        sp = pulse_settings_path()
-        if sp.is_file():
-            try:
-                data = json.loads(sp.read_text(encoding="utf-8-sig"))
-                if data.get("enabled") is False:
-                    data["enabled"] = True
-                    sp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-                    print("[OK] 已重新启用 Antigrative Dashboard 配置")
-            except Exception:
-                pass
-        print(f"[OK] 额度条插件已就位: {pdir}")
-        return True
-
-    manage_py = DASH_DIR / "manage.py"
-    if not manage_py.is_file():
-        print(f"[!] 未找到额度条源码: {manage_py}")
-        return False
-
-    print("[*] 正在安装额度条插件 (Antigrative Dashboard)...")
-    res = subprocess.run([sys.executable, str(manage_py), "install"], cwd=str(DASH_DIR))
-    if res.returncode == 0 and (pdir / "plugin.json").is_file():
-        print("[OK] 额度条插件安装完成")
-        return True
-    print("[!] 额度条插件安装未成功，请手动检查 manage.py 输出")
-    return False
-
-
 def launch_antigravity(app_dir: Path, extra_args: list[str] | None = None) -> None:
     exe = app_dir / "Antigravity.exe"
     if not exe.is_file():
@@ -419,14 +372,12 @@ def cmd_status(app_dir: Path) -> int:
         return 1
     ver = info["version"] or "未知"
     bak = official_backup_path(ver) if info["version"] else None
-    dash_ok = (plugin_dir() / "plugin.json").is_file()
     print(f"  安装目录     : {app_dir}")
     print(f"  当前版本     : v{ver}")
     print(f"  [1] 汉化引擎 : {'已注入' if info['has_zh'] else '未注入（需重新装入）'}")
     print(f"  [2] 推理滑条 : {'已注入' if info['has_slider'] else '未注入（需重新装入）'}")
-    print(f"  [3] 额度条   : {'插件已安装' if dash_ok else '插件缺失'} / 本地凭据: {'已注入' if info['has_ls_csrf'] else '未注入（需重新装入）'}")
-    print(f"  [4] 壁纸工坊 : {'已注入' if info['has_wallpaper'] else '未注入（需重新装入）'}")
-    print(f"  [5] 模型光圈 : {'已注入' if info.get('has_model_badge') else '未注入（需重新装入）'}")
+    print(f"  [3] 壁纸工坊 : {'已注入' if info['has_wallpaper'] else '未注入（需重新装入）'}")
+    print(f"  [4] 模型光圈 : {'已注入' if info.get('has_model_badge') else '未注入（需重新装入）'}")
     print(f"  官方原版备份 : {bak if (bak and bak.is_file()) else '尚未生成（首次装入时自动保存）'}")
     print("=" * 60)
     return 0
@@ -443,7 +394,7 @@ def cmd_patch(app_dir: Path, launch_after: bool = False, skip_dashboard: bool = 
     ver = info["version"] or "unknown"
     print("=" * 60)
     print(f"  Antigravity 增强套件装入（当前版本 v{ver}）")
-    print("  包含: 一键汉化 + 推理等级滑条 + 额度条 + 自定义壁纸工坊")
+    print("  包含: 一键汉化 + 四季推理滑条 + 液态玻璃壁纸工坊 + 模型光圈")
     print("=" * 60)
 
     official_bak = ensure_official_backup(asar, info)
@@ -480,7 +431,7 @@ def cmd_patch(app_dir: Path, launch_after: bool = False, skip_dashboard: bool = 
         # Step 2: Effort slider (in-place on top of localized app.asar)
         if not SLIDER_HELPER.is_file():
             raise RuntimeError(f"缺少滑条注入脚本: {SLIDER_HELPER}")
-        print("\n[3/4] 正在注入推理等级滑条 + 自定义壁纸工坊 + 额度凭据...")
+        print("\n[3/4] 正在注入推理等级滑条 + 液态玻璃壁纸工坊 + 模型光圈...")
         r2 = subprocess.run(
             ["node", str(SLIDER_HELPER), str(asar)],
             cwd=str(SUITE_DIR),
@@ -489,7 +440,7 @@ def cmd_patch(app_dir: Path, launch_after: bool = False, skip_dashboard: bool = 
             raise RuntimeError(f"滑条与壁纸注入失败，错误码 {r2.returncode}")
 
         # Step 3: Full SHA-256 + marker verification
-        print("\n[4/4] 正在校验 app.asar 完整性与额度条插件...")
+        print("\n[4/4] 正在校验 app.asar 完整性...")
         verify_asar_integrity(asar, expected_version=info["version"])
     except Exception as exc:
         print(f"\n[ERROR] 注入过程失败: {exc}")
@@ -501,12 +452,9 @@ def cmd_patch(app_dir: Path, launch_after: bool = False, skip_dashboard: bool = 
                 print(f"[ERROR] 回滚失败: {rb_exc}")
         return 1
 
-    if not skip_dashboard:
-        ensure_dashboard_plugin()
-
-    print("\n[DONE] 汉化 + 推理等级滑条 + 额度条 + 自定义壁纸工坊 已全部就绪！")
+    print("\n[DONE] 汉化 + 四季推理滑条 + 液态玻璃壁纸工坊 + 模型光圈 已全部就绪！")
     if launch_after:
-        print("[*] 正在启动 Antigravity（带额度条调试参数）...")
+        print("[*] 正在启动 Antigravity...")
         launch_antigravity(app_dir, extra_args=extra_args)
     return 0
 
@@ -557,9 +505,8 @@ def cmd_restore(app_dir: Path, launch_after: bool = False) -> int:
 def cmd_launch(app_dir: Path, from_launcher: bool = False, extra_args: list[str] | None = None) -> int:
     asar = app_dir / "resources" / "app.asar"
     info = inspect_asar(asar)
-    dash_ok = (plugin_dir() / "plugin.json").is_file()
 
-    if info["exists"] and info["has_zh"] and info["has_slider"] and info["has_ls_csrf"] and info["has_wallpaper"] and info.get("has_model_badge") and dash_ok:
+    if info["exists"] and info["has_zh"] and info["has_slider"] and info["has_wallpaper"] and info.get("has_model_badge"):
         # Fast path: everything already patched & installed, launch immediately!
         launch_antigravity(app_dir, extra_args=extra_args)
         return 0
@@ -662,7 +609,7 @@ def _download_mod(mod_key: str, cfg: dict) -> bool:
 
 def cmd_update_mods() -> int:
     print("=" * 60)
-    print("  从 GitHub 更新上游汉化与额度条组件（保留本地 120fps 滑条与壁纸工坊）")
+    print("  从 GitHub 更新上游一键汉化组件（保留本地 120fps 滑条与壁纸工坊）")
     print("=" * 60)
     ok_all = True
     for key, cfg in GITHUB_MODS.items():
@@ -670,9 +617,6 @@ def cmd_update_mods() -> int:
             ok_all = False
     if (LOC_DIR / "engine.js").is_file():
         patch_localization_conflict_guard(LOC_DIR)
-    if (DASH_DIR / "manage.py").is_file():
-        print("\n[*] 同步更新额度条插件到 Antigravity 插件目录...")
-        subprocess.run([find_python_exe(gui=False), str(DASH_DIR / "manage.py"), "install"], cwd=str(DASH_DIR))
     print("\n[*] 组件更新流程结束。如需立即生效到 app.asar，请运行 patch（或在菜单选 1）。")
     return 0 if ok_all else 1
 
@@ -715,7 +659,7 @@ def cmd_setup_shortcut(app_dir: Path, custom_lnk: str | None = None) -> int:
             arguments=arg_str,
             icon=icon,
             workdir=str(SUITE_DIR),
-            desc="Antigravity 智能增强启动（自动保持汉化 + 推理等级滑条 + 额度条 + 自定义壁纸工坊）",
+            desc="Antigravity 智能增强启动（自动保持汉化 + 四季推理滑条 + 液态玻璃壁纸工坊 + 模型光圈）",
         )
         print(f"[OK] 已配置快捷方式: {lnk}")
     return 0
@@ -738,13 +682,13 @@ def cmd_menu(app_dir: Path) -> int:
         if os.name == "nt":
             os.system("cls")
         print("=" * 60)
-        print("  Antigravity Suite (汉化 + 推理滑条 + 额度条 + 自定义壁纸 + 模型光圈)")
+        print("  Antigravity Suite (汉化 + 四季滑条 + 液态玻璃壁纸 + 模型光圈)")
         print("=" * 60)
-        print("  [1] 重新装入全部 5 项增强并启动 Antigravity")
+        print("  [1] 重新装入全部 4 项增强并启动 Antigravity")
         print("  [2] 智能启动 Antigravity（官方更新后自动重装）")
         print("  [3] 查看当前安装状态")
         print("  [4] 还原当前版本官方原版 Antigravity")
-        print("  [5] 更新上游汉化与额度条源码（保留本地 120fps 增强）")
+        print("  [5] 更新上游一键汉化源码（保留本地 120fps 增强）")
         print("  [6] 打开我的自定义壁纸文件夹 (wallpapers)")
         print("  [7] 修复/重建桌面快捷方式")
         print("  [0] 退出")
