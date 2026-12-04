@@ -51,10 +51,10 @@
     low: "Low",
     medium: "Medium",
     high: "High",
-    xhigh: "Extra",
+    xhigh: "Extra High",
     max: "Max"
   };
-  var AG_MODEL_LABEL_RE = /^(.*?)\s*\((off|low|medium|high|xhigh|extra|max)(?:\s+thinking)?\)\s*$/i;
+  var AG_MODEL_LABEL_RE = /^(.*?)\s*\((off|low|medium|high|xhigh|extra(?:\s+high)?|max)(?:\s+thinking)?\)\s*$/i;
 
   // Claude 专属主题常量（6×60 点阵、1.6s 从右至左扫掠、Capsule 胶囊滑块）
   var CLAUDE_CELL = 28 / 6; // ≈ 4.67px
@@ -1773,8 +1773,8 @@
     if (!match) return null;
     var base = match[1].trim();
     var effort = match[2].toLowerCase();
-    // 兼容展示名 "(Extra)" 与内部枚举 "(xhigh)"，统一归并到 xhigh 槽位进行排序与着色
-    if (effort === "extra") effort = "xhigh";
+    // 兼容展示名 "(Extra)" / "(Extra High)" 与内部枚举 "(xhigh)"，统一归并到 xhigh 槽位进行排序与着色
+    if (effort === "extra" || effort === "extra high") effort = "xhigh";
     return {
       base: base,
       effort: effort,

@@ -345,19 +345,19 @@
     function parseModelProfile(rawLabel) {
       var clean = String(rawLabel || "Antigravity").replace(/\s+/g, " ").trim();
       var effort = "";
-      // 提取括号内档位如 "Gemini 4 Neon (High)" 或结尾档位 "Gemini 4 Neon High" / "Extra"
-      var mParen = clean.match(/\((XHigh|Extra|High|Medium|Low|Minimal|Max)\)\s*$/i);
+      // 提取括号内档位如 "Gemini 4 Neon (High)" / "(Extra High)" 或结尾档位 "Gemini 4 Neon Extra High"
+      var mParen = clean.match(/\((Extra\s+High|XHigh|Extra|High|Medium|Low|Minimal|Max)\)\s*$/i);
       if (mParen) {
         effort = mParen[1];
         clean = clean.slice(0, mParen.index).trim();
       } else {
-        var mTail = clean.match(/\s+(XHigh|Extra|High|Medium|Low|Minimal|Max)\s*$/i);
+        var mTail = clean.match(/\s+(Extra\s+High|XHigh|Extra|High|Medium|Low|Minimal|Max)\s*$/i);
         if (mTail) {
           effort = mTail[1];
           clean = clean.slice(0, mTail.index).trim();
         }
       }
-      if (/^xhigh$/i.test(effort)) effort = "Extra";
+      if (/^(xhigh|extra\s+high)$/i.test(effort)) effort = "Extra High";
 
       var lower = clean.toLowerCase();
       var symbol = "AI";

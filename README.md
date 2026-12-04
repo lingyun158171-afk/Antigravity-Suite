@@ -1,6 +1,6 @@
 # Antigravity Suite（反重力五合一增强套件）
 
-> 专为 **Google Antigravity (Windows v2.34+ / v2.35+ / v2.36+)** 打造的一站式增强套件：
+> 专为 **Google Antigravity (Windows v2.34+ / v2.35+ / v2.36+ / v2.38+)** 打造的一站式增强套件：
 > **自定义壁纸与主题工坊 + 模型头像与呼吸光圈 + Apple 级 120fps 推理等级滑条 + 底栏额度/速度仪表盘 + 零冲突一键汉化 + 官方更新自动重装。**
 
 ---
@@ -52,7 +52,7 @@
 ## 环境要求
 
 - **操作系统**：Windows 10 / 11 (x64)
-- **Antigravity 客户端**：已安装官方 Windows 版（已实测支持 `v2.34.0` / `v2.35.1` / `v2.35.2` / `v2.36.0`）
+- **Antigravity 客户端**：已安装官方 Windows 版（已实测支持 `v2.34.0` / `v2.35.1` / `v2.35.2` / `v2.36.0` / `v2.38.0`，完整保留 `v2.38+` 冬季飘雪结霜彩蛋与官方新版模型 Logo）
 - **运行环境**：
   - [Python 3.10+](https://www.python.org/)（已加入 PATH）
   - [Node.js 18+](https://nodejs.org/)（已加入 PATH）
