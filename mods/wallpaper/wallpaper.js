@@ -215,7 +215,8 @@
       fit: "cover-center", // "cover-center" | "cover-top" | "cover-bottom" | "contain"
       composerGlow: "google", // "google" | "gemini" | "off"
       sliderTheme: "auto", // "auto" | "spring" | "summer" | "autumn" | "winter" | "nebula"
-      folderIcons: {} // { [projectName]: { color?: string, emoji?: string } }
+      folderIcons: {}, // { [projectName]: { color?: string, emoji?: string } }
+      starredTurns: {} // { [convPath]: { [turnKey]: true } }
     };
 
     var state = {
@@ -537,6 +538,137 @@
         "  background-color: rgba(255, 255, 255, 0.09) !important;",
         "  border-color: rgba(255, 255, 255, 0.28) !important;",
         "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 4px 12px rgba(0, 0, 0, 0.22) !important;",
+        "}",
+        /* 官方上下文/额度小圆圈 → 1:1 缩小版「推理等级滑条」流光进度条（联动四季配色，原版与壁纸模式均生效） */
+        "[data-testid='context-usage-indicator'] {",
+        "  position: relative !important;",
+        "  width: 116px !important;",
+        "  min-width: 116px !important;",
+        "  height: 24px !important;",
+        "  padding: 0 !important;",
+        "  border-radius: 999px !important;",
+        "  background-color: rgba(255, 255, 255, 0.08) !important;",
+        "  background-image: none !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.16) !important;",
+        "  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.36) !important;",
+        "  overflow: visible !important;",
+        "  transition: transform 0.15s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;",
+        "}",
+        "[data-testid='context-usage-indicator']:hover {",
+        "  border-color: rgba(255, 255, 255, 0.30) !important;",
+        "  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.36), 0 0 12px var(--agy-wp-accent-glow, rgba(96, 165, 250, 0.32)) !important;",
+        "}",
+        "[data-testid='context-usage-indicator']::before {",
+        "  content: '' !important;",
+        "  position: absolute !important;",
+        "  inset: 0 !important;",
+        "  border-radius: 999px !important;",
+        "  pointer-events: none !important;",
+        "  clip-path: inset(0 calc(100% - var(--agy-ctx-pct, 0%)) 0 0 round 999px) !important;",
+        "  background-image:",
+        "    radial-gradient(circle 1.6px at 11px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(56,189,248,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 24px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(56,189,248,0.8) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 38px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(56,189,248,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 54px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(56,189,248,0.8) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.6px at 70px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(56,189,248,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.3px at 86px 15px, #fff 0%, rgba(255,255,255,0.85) 55%, rgba(56,189,248,0.8) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 100px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(56,189,248,0.85) 85%, transparent 100%),",
+        "    linear-gradient(90deg, #3b82f6 0%, #60a5fa 45%, #bae6fd 85%, #e0f2fe 100%) !important;",
+        "  box-shadow: 0 0 10px rgba(96, 165, 250, 0.50) !important;",
+        "  transition: clip-path 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;",
+        "}",
+        "html[data-agy-slider-theme='spring'] [data-testid='context-usage-indicator']::before {",
+        "  background-image:",
+        "    radial-gradient(circle 1.6px at 11px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(101,163,13,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 24px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(101,163,13,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 38px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(101,163,13,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 54px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(101,163,13,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.6px at 70px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(101,163,13,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.3px at 86px 15px, #fff 0%, rgba(255,255,255,0.85) 55%, rgba(101,163,13,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 100px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(101,163,13,0.9) 85%, transparent 100%),",
+        "    linear-gradient(90deg, #65a30d 0%, #84cc16 42%, #bef264 78%, #ecfccb 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='summer'] [data-testid='context-usage-indicator']::before {",
+        "  background-image:",
+        "    radial-gradient(circle 1.6px at 11px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(14,165,233,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 24px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(14,165,233,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 38px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(14,165,233,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 54px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(14,165,233,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.6px at 70px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(14,165,233,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.3px at 86px 15px, #fff 0%, rgba(255,255,255,0.85) 55%, rgba(14,165,233,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 100px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(14,165,233,0.9) 85%, transparent 100%),",
+        "    linear-gradient(90deg, #0284c7 0%, #06b6d4 44%, #38bdf8 78%, #a5f3fc 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='autumn'] [data-testid='context-usage-indicator']::before {",
+        "  background-image:",
+        "    radial-gradient(circle 1.6px at 11px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(234,88,12,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 24px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(234,88,12,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 38px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(234,88,12,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 54px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(234,88,12,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.6px at 70px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(234,88,12,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.3px at 86px 15px, #fff 0%, rgba(255,255,255,0.85) 55%, rgba(234,88,12,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 100px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(234,88,12,0.9) 85%, transparent 100%),",
+        "    linear-gradient(90deg, #c2410c 0%, #f97316 42%, #fbbf24 76%, #fef08a 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='nebula'] [data-testid='context-usage-indicator']::before {",
+        "  background-image:",
+        "    radial-gradient(circle 1.6px at 11px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(139,92,246,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 24px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(139,92,246,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 38px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(139,92,246,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.2px at 54px 16px, #fff 0%, rgba(255,255,255,0.8) 55%, rgba(139,92,246,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.6px at 70px 7px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(139,92,246,0.9) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.3px at 86px 15px, #fff 0%, rgba(255,255,255,0.85) 55%, rgba(139,92,246,0.85) 85%, transparent 100%),",
+        "    radial-gradient(circle 1.5px at 100px 8px, #fff 0%, rgba(255,255,255,0.9) 55%, rgba(139,92,246,0.9) 85%, transparent 100%),",
+        "    linear-gradient(90deg, #6d28d9 0%, #8b5cf6 52%, #c4b5fd 100%) !important;",
+        "}",
+        /* 把按钮自带 <svg> 直接样式化成纯白发光游标球，零 DOM 增删（用 margin 居中以免疫官方 -rotate-90 类） */
+        "[data-testid='context-usage-indicator'] svg {",
+        "  position: absolute !important;",
+        "  top: 50% !important;",
+        "  left: clamp(11px, var(--agy-ctx-pct, 0%), calc(100% - 11px)) !important;",
+        "  margin-top: -10.5px !important;",
+        "  margin-left: -10.5px !important;",
+        "  transform: none !important;",
+        "  width: 21px !important;",
+        "  height: 21px !important;",
+        "  border-radius: 50% !important;",
+        "  background: #ffffff !important;",
+        "  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42), 0 0 8px rgba(255, 255, 255, 0.65) !important;",
+        "  pointer-events: none !important;",
+        "  z-index: 3 !important;",
+        "  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;",
+        "}",
+        "[data-testid='context-usage-indicator'] svg * {",
+        "  opacity: 0 !important;",
+        "}",
+        "[data-testid='context-usage-indicator'][data-agy-ctx-pct]::after {",
+        "  content: attr(data-agy-ctx-pct);",
+        "  position: absolute !important;",
+        "  top: 50% !important;",
+        "  right: 9px !important;",
+        "  left: auto !important;",
+        "  transform: translateY(-50%) !important;",
+        "  font-size: 11px;",
+        "  font-weight: 600;",
+        "  font-variant-numeric: tabular-nums;",
+        "  line-height: 1;",
+        "  color: rgba(255, 255, 255, 0.86);",
+        "  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);",
+        "  pointer-events: none;",
+        "  z-index: 2;",
+        "}",
+        "[data-testid='context-usage-indicator'][data-agy-ctx-high='true']::after {",
+        "  right: auto !important;",
+        "  left: 9px !important;",
+        "  color: #ffffff;",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) [data-testid='context-usage-indicator'] {",
+        "  background-color: rgba(15, 23, 42, 0.10) !important;",
+        "  border-color: rgba(15, 23, 42, 0.16) !important;",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) [data-testid='context-usage-indicator'][data-agy-ctx-pct]::after {",
+        "  color: rgba(15, 23, 42, 0.85);",
+        "  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);",
         "}",
         /* 浅色模式液态玻璃适配 */
         "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) :is([data-testid='new-conversation-button'], [data-testid='automations-button'], [data-testid='plugins-button'], [data-testid='settings-button'], #agy-wallpaper-btn, [data-testid='open-editor-empty'], [data-testid='model-selector-trigger'], [data-testid='permissions-selector-trigger']) {",
@@ -971,9 +1103,13 @@
         "  animation: agyGoogleRingSpin 5.5s linear infinite !important;",
         "  transition: opacity 0.2s ease, padding 0.2s ease !important;",
         "}",
-        /* 保留 v2.38+ 官方冬季飘雪与积雪彩蛋在流光外圈之上 */
+        /* 保留 v2.38+ 官方冬季飘雪与积雪彩蛋在流光外圈之上，并柔和淡出左右 6px 边缘以消除高 DPI 缩放下 Canvas 右侧细白线毛刺 */
         "html[data-agy-wallpaper-active='true'] [data-testid='holiday-snow-overlay'] {",
         "  z-index: 4 !important;",
+        "}",
+        "[data-testid='holiday-snow-overlay'] canvas {",
+        "  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 6px, #000 calc(100% - 6px), transparent 100%) !important;",
+        "  mask-image: linear-gradient(90deg, transparent 0%, #000 6px, #000 calc(100% - 6px), transparent 100%) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='google'] .surface-composer::before {",
         "  background: conic-gradient(from var(--agy-g-angle), #4285f4 0deg, #34a853 90deg, #fbbc05 180deg, #ea4335 270deg, #4285f4 360deg) !important;",
@@ -1058,14 +1194,37 @@
         "html[data-agy-wallpaper-active='true'] .md-table-scroll::-webkit-scrollbar-thumb:hover {",
         "  background: var(--agy-wp-scroll-grad-h) !important;",
         "}",
+        /* ── 左侧对话星轨（模型色点 + 右键金星收藏 + macOS Dock 波浪磁吸放大，120fps 纯 GPU） ── */
+        "[data-testid='conversation-navigator'] [data-testid='conversation-navigator-turn'] > span,",
+        "[data-testid='conversation-navigator'] [data-testid='conversation-navigator-group'] > span {",
+        "  will-change: transform;",
+        "  transform: translate3d(var(--agy-wave-x, 0px), 0, 0) scale(var(--agy-wave-s, 1)) !important;",
+        "  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease, filter 0.16s ease !important;",
+        "}",
+        "[data-testid='conversation-navigator'].is-waving [data-testid='conversation-navigator-turn'] > span,",
+        "[data-testid='conversation-navigator'].is-waving [data-testid='conversation-navigator-group'] > span {",
+        "  transition: transform 0.06s linear, background-color 0.2s ease, box-shadow 0.2s ease !important;",
+        "}",
         "html[data-agy-wallpaper-active='true'] [data-testid='conversation-navigator-turn'] > span,",
         "html[data-agy-wallpaper-active='true'] [data-testid='conversation-navigator-group'] > span {",
-        "  background-color: var(--agy-wp-accent-soft) !important;",
+        "  background-color: var(--agy-nav-color, var(--agy-wp-accent-soft)) !important;",
+        "}",
+        "[data-testid='conversation-navigator-turn'][data-agy-nav-model='true'] > span {",
+        "  background-color: var(--agy-nav-color) !important;",
+        "  box-shadow: 0 0 5px var(--agy-nav-glow, rgba(167, 139, 250, 0.55)) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'] [data-testid='conversation-navigator-turn'][data-active='true'] > span,",
         "html[data-agy-wallpaper-active='true'] [data-testid='conversation-navigator-turn']:hover > span {",
         "  background-image: var(--agy-wp-scroll-grad-h) !important;",
-        "  box-shadow: 0 0 6px var(--agy-wp-accent-glow) !important;",
+        "  box-shadow: 0 0 8px var(--agy-nav-glow, var(--agy-wp-accent-glow)) !important;",
+        "}",
+        /* 右键星标收藏楼层：发光金色菱星钻 ✦ */
+        "[data-testid='conversation-navigator-turn'][data-agy-starred='true'] > span,",
+        "[data-testid='conversation-navigator-group'][data-agy-starred='true'] > span {",
+        "  background: linear-gradient(135deg, #fef08a 0%, #facc15 55%, #f59e0b 100%) !important;",
+        "  border-radius: 2px !important;",
+        "  box-shadow: 0 0 10px rgba(250, 204, 21, 0.92), 0 0 3px #ffffff !important;",
+        "  transform: translate3d(var(--agy-wave-x, 0px), 0, 0) scale(calc(var(--agy-wave-s, 1) * 1.28)) rotate(45deg) !important;",
         "}",
 
         /* Markdown 引用块与告警框：左侧主题色竖条 + 柔光半透底色 */
@@ -3280,6 +3439,200 @@
       }
     }
 
+    function syncContextIndicator() {
+      if (destroyed) return;
+      var btns = document.querySelectorAll('[data-testid="context-usage-indicator"]');
+      for (var i = 0; i < btns.length; i++) {
+        var b = btns[i];
+        var aria = b.getAttribute("aria-label") || "";
+        var m = aria.match(/(\d+)\s*%/);
+        if (m) {
+          var num = Math.max(0, Math.min(100, parseInt(m[1], 10)));
+          var next = num + "%";
+          if (b.getAttribute("data-agy-ctx-pct") !== next) {
+            b.setAttribute("data-agy-ctx-pct", next);
+          }
+          b.style.setProperty("--agy-ctx-pct", next);
+          if (num > 55) {
+            b.setAttribute("data-agy-ctx-high", "true");
+          } else {
+            b.removeAttribute("data-agy-ctx-high");
+          }
+        }
+      }
+    }
+
+    /* ── 左侧对话星轨（模型色点 + 右键金星收藏 + macOS Dock 波浪磁吸放大） ── */
+    var navBoundEl = null;
+    var navWaveRaf = null;
+    var navLastY = null;
+
+    function getConvStarKey() {
+      return (window.location && window.location.pathname) ? window.location.pathname : "default";
+    }
+
+    function getStarredMapForCurrentConv() {
+      var all = (state.config && state.config.starredTurns && typeof state.config.starredTurns === "object")
+        ? state.config.starredTurns
+        : {};
+      var key = getConvStarKey();
+      return (all[key] && typeof all[key] === "object") ? all[key] : {};
+    }
+
+    function toggleTurnStar(dotEl) {
+      var label = dotEl.getAttribute("aria-label") || dotEl.getAttribute("data-agy-turn-key") || "";
+      if (!label) return;
+      if (!state.config.starredTurns || typeof state.config.starredTurns !== "object") {
+        state.config.starredTurns = {};
+      }
+      var convKey = getConvStarKey();
+      if (!state.config.starredTurns[convKey] || typeof state.config.starredTurns[convKey] !== "object") {
+        state.config.starredTurns[convKey] = {};
+      }
+      var map = state.config.starredTurns[convKey];
+      if (map[label]) {
+        delete map[label];
+      } else {
+        map[label] = true;
+      }
+      syncNavigatorModelsAndStars();
+      scheduleSave();
+    }
+
+    function applyNavWaveFrame() {
+      navWaveRaf = null;
+      if (!navBoundEl || navLastY === null) return;
+      var items = navBoundEl.querySelectorAll('[data-testid="conversation-navigator-turn"], [data-testid="conversation-navigator-group"]');
+      var radius = 56;
+      for (var i = 0; i < items.length; i++) {
+        var el = items[i];
+        var span = el.querySelector("span");
+        if (!span) continue;
+        var r = el.getBoundingClientRect();
+        var cy = r.top + r.height * 0.5;
+        var dist = Math.abs(navLastY - cy);
+        if (dist < radius) {
+          var t = 1 - dist / radius;
+          var wave = t * t * (3 - 2 * t);
+          var scale = 1 + wave * 1.15;
+          var x = wave * 4.5;
+          span.style.setProperty("--agy-wave-s", scale.toFixed(3));
+          span.style.setProperty("--agy-wave-x", x.toFixed(2) + "px");
+        } else {
+          span.style.removeProperty("--agy-wave-s");
+          span.style.removeProperty("--agy-wave-x");
+        }
+      }
+    }
+
+    function resetNavWave() {
+      navLastY = null;
+      if (navWaveRaf !== null) {
+        window.cancelAnimationFrame(navWaveRaf);
+        navWaveRaf = null;
+      }
+      if (!navBoundEl) return;
+      navBoundEl.classList.remove("is-waving");
+      var spans = navBoundEl.querySelectorAll('[data-testid="conversation-navigator-turn"] > span, [data-testid="conversation-navigator-group"] > span');
+      for (var i = 0; i < spans.length; i++) {
+        spans[i].style.removeProperty("--agy-wave-s");
+        spans[i].style.removeProperty("--agy-wave-x");
+      }
+    }
+
+    function onNavMouseMove(e) {
+      if (!navBoundEl) return;
+      navBoundEl.classList.add("is-waving");
+      navLastY = e.clientY;
+      if (navWaveRaf === null) {
+        navWaveRaf = window.requestAnimationFrame(applyNavWaveFrame);
+      }
+    }
+
+    function onNavContextMenu(e) {
+      var dot = e.target && e.target.closest ? e.target.closest('[data-testid="conversation-navigator-turn"], [data-testid="conversation-navigator-group"]') : null;
+      if (!dot) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleTurnStar(dot);
+    }
+
+    function syncNavigatorModelsAndStars() {
+      if (destroyed) return;
+      var nav = document.querySelector('[data-testid="conversation-navigator"]');
+      if (!nav) return;
+
+      // 1) 绑定 Dock 波浪 & 右键星标监听（幂等）
+      if (navBoundEl !== nav) {
+        if (navBoundEl) {
+          navBoundEl.removeEventListener("mousemove", onNavMouseMove);
+          navBoundEl.removeEventListener("mouseleave", resetNavWave);
+          navBoundEl.removeEventListener("contextmenu", onNavContextMenu);
+        }
+        navBoundEl = nav;
+        nav.addEventListener("mousemove", onNavMouseMove);
+        nav.addEventListener("mouseleave", resetNavWave);
+        nav.addEventListener("contextmenu", onNavContextMenu);
+      }
+
+      // 2) 收集当前已渲染的模型徽章颜色（按对话中出现顺序）
+      var badgeEls = document.querySelectorAll(".agy-mb-avatar");
+      var badgeColors = [];
+      for (var b = 0; b < badgeEls.length; b++) {
+        var host = badgeEls[b].parentElement || badgeEls[b];
+        var cs = window.getComputedStyle(host);
+        var c1 = (cs.getPropertyValue("--agy-mb-c1") || "").trim();
+        var glow = (cs.getPropertyValue("--agy-mb-glow") || "").trim();
+        if (c1) badgeColors.push({ c1: c1, glow: glow || c1 });
+      }
+
+      // 3) 同步每个导航点的模型色点与星标状态
+      var stars = getStarredMapForCurrentConv();
+      var turnDots = nav.querySelectorAll('[data-testid="conversation-navigator-turn"]');
+      var groupDots = nav.querySelectorAll('[data-testid="conversation-navigator-group"]');
+
+      // 将已收集到的模型颜色从最新楼层倒推对齐
+      var offset = turnDots.length - badgeColors.length;
+      for (var i = 0; i < turnDots.length; i++) {
+        var dot = turnDots[i];
+        var aria = dot.getAttribute("aria-label") || ("turn-" + i);
+        dot.setAttribute("data-agy-turn-key", aria);
+        var isStarred = Boolean(stars[aria]);
+        if (isStarred) {
+          dot.setAttribute("data-agy-starred", "true");
+          dot.title = aria + " · ⭐ 已星标收藏（右键取消）";
+        } else {
+          dot.removeAttribute("data-agy-starred");
+          dot.title = aria + " · 右键星标收藏";
+        }
+
+        var colorIdx = i - offset;
+        if (colorIdx >= 0 && colorIdx < badgeColors.length) {
+          var mc = badgeColors[colorIdx];
+          dot.setAttribute("data-agy-nav-model", "true");
+          dot.style.setProperty("--agy-nav-color", mc.c1);
+          dot.style.setProperty("--agy-nav-glow", mc.glow);
+        } else {
+          dot.removeAttribute("data-agy-nav-model");
+          dot.style.removeProperty("--agy-nav-color");
+          dot.style.removeProperty("--agy-nav-glow");
+        }
+      }
+
+      for (var g = 0; g < groupDots.length; g++) {
+        var gdot = groupDots[g];
+        var garia = gdot.getAttribute("aria-label") || ("group-" + g);
+        gdot.setAttribute("data-agy-turn-key", garia);
+        if (stars[garia]) {
+          gdot.setAttribute("data-agy-starred", "true");
+          gdot.title = garia + " · ⭐ 已星标收藏（右键取消）";
+        } else {
+          gdot.removeAttribute("data-agy-starred");
+          gdot.title = garia + " · 右键星标收藏";
+        }
+      }
+    }
+
     function boot() {
       if (destroyed) return;
       ensureStyleAndBackdrop();
@@ -3325,7 +3678,12 @@
         attachFolderObserver();
         syncProjectFolderIcons();
         mountSliderInlineDots();
+        syncContextIndicator();
+        syncNavigatorModelsAndStars();
       }, 900);
+
+      syncContextIndicator();
+      syncNavigatorModelsAndStars();
 
       void refreshFromStorage();
     }
@@ -3359,6 +3717,18 @@
         });
         document.querySelectorAll(".agy-slider-dots").forEach(function (el) {
           if (el.parentNode) el.parentNode.removeChild(el);
+        });
+        if (navBoundEl) {
+          navBoundEl.removeEventListener("mousemove", onNavMouseMove);
+          navBoundEl.removeEventListener("mouseleave", resetNavWave);
+          navBoundEl.removeEventListener("contextmenu", onNavContextMenu);
+          resetNavWave();
+          navBoundEl = null;
+        }
+        document.querySelectorAll('[data-agy-ctx-pct]').forEach(function (el) {
+          el.removeAttribute('data-agy-ctx-pct');
+          el.removeAttribute('data-agy-ctx-high');
+          el.style.removeProperty('--agy-ctx-pct');
         });
         document.documentElement.removeAttribute("data-agy-wallpaper-active");
         document.documentElement.removeAttribute("data-agy-composer-glow");

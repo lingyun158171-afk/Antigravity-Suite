@@ -92,6 +92,7 @@ def patch_localization_conflict_guard(loc_dir: Path) -> bool:
                     "Neon that may offload routine steps to Hydrogen. Same Neon-level quality, fewer tokens used.": "由 Neon 主导并将常规步骤分流给 Hydrogen，保持 Neon 级质量，大幅节省 Token。",
                     "Carbon that may offload routine steps to Hydrogen. Same Carbon-level quality, fewer tokens used.": "由 Carbon 主导并将常规步骤分流给 Hydrogen，保持 Carbon 级质量，大幅节省 Token。",
                     "Argon that may offload routine steps to Hydrogen. Same Argon-level quality, fewer tokens used.": "由 Argon 主导并将常规步骤分流给 Hydrogen，保持 Argon 级质量，大幅节省 Token。",
+                    "Offloads routine steps to a faster executor. Same quality, fewer tokens used.": "将常规步骤分流给更快的执行模型。保持同等质量，大幅节省 Token。",
                     "Hide snow": "隐藏飘雪",
                     "Hide Seasonal Touches": "隐藏季节特效",
                     "Seasonal touches": "季节特效",
