@@ -70,22 +70,53 @@ def patch_localization_conflict_guard(loc_dir: Path) -> bool:
         return False
     text = engine_path.read_text(encoding="utf-8")
     guard_marker = "data-ces-part"
-    if guard_marker in text:
-        return True
+    if guard_marker not in text:
+        anchor = "if (!element) return false;"
+        idx = text.find(anchor)
+        if idx < 0:
+            return False
 
-    anchor = "if (!element) return false;"
-    idx = text.find(anchor)
-    if idx < 0:
-        return False
+        patch_lines = (
+            anchor
+            + "\n        if (element.hasAttribute && (element.hasAttribute('data-ag-localization-skip') || element.hasAttribute('data-ces-part'))) return true;"
+            + "\n        if (element.closest && element.closest('[data-ag-localization-skip], .ces-ag-section, [data-ces-part]')) return true;"
+        )
+        new_text = text[:idx] + patch_lines + text[idx + len(anchor):]
+        engine_path.write_text(new_text, encoding="utf-8")
+        print("[OK] 已为本机汉化引擎应用零冲突免疫补丁（彻底消除滑条拖动卡顿）")
 
-    patch_lines = (
-        anchor
-        + "\n        if (element.hasAttribute && (element.hasAttribute('data-ag-localization-skip') || element.hasAttribute('data-ces-part'))) return true;"
-        + "\n        if (element.closest && element.closest('[data-ag-localization-skip], .ces-ag-section, [data-ces-part]')) return true;"
-    )
-    new_text = text[:idx] + patch_lines + text[idx + len(anchor):]
-    engine_path.write_text(new_text, encoding="utf-8")
-    print("[OK] 已为本机汉化引擎应用零冲突免疫补丁（彻底消除滑条拖动卡顿）")
+    # 补充 Antigravity v2.38.0 新增词条（仅在本机增量补全上游尚未收录的新词条）
+    zh_data_path = loc_dir / "zh_data.json"
+    if zh_data_path.is_file():
+        try:
+            data = json.loads(zh_data_path.read_text(encoding="utf-8"))
+            exact = data.get("exact")
+            if isinstance(exact, dict):
+                extra_v238 = {
+                    "For most deep reasoning and complex problems": "适用于大多数深度推理与复杂问题",
+                    "For your hardest, long-horizon tasks": "适用于最棘手的超长程复杂任务",
+                    "For speed and efficiency in execution tasks": "适用于追求速度与效率的执行类任务",
+                    "Neon that may offload routine steps to Hydrogen. Same Neon-level quality, fewer tokens used.": "由 Neon 主导并将常规步骤分流给 Hydrogen，保持 Neon 级质量，大幅节省 Token。",
+                    "Carbon that may offload routine steps to Hydrogen. Same Carbon-level quality, fewer tokens used.": "由 Carbon 主导并将常规步骤分流给 Hydrogen，保持 Carbon 级质量，大幅节省 Token。",
+                    "Argon that may offload routine steps to Hydrogen. Same Argon-level quality, fewer tokens used.": "由 Argon 主导并将常规步骤分流给 Hydrogen，保持 Argon 级质量，大幅节省 Token。",
+                    "Hide snow": "隐藏飘雪",
+                    "Hide Seasonal Touches": "隐藏季节特效",
+                    "Seasonal touches": "季节特效",
+                    "Small holiday details through Jan 1": "持续至 1 月 1 日的节日飘雪与结霜小彩蛋",
+                    "5h limit": "5 小时额度",
+                    "Higher limits on AI Ultra": "升级 AI Ultra 解锁更高额度",
+                    "Upgrade to AI Ultra": "升级到 AI Ultra",
+                }
+                added = 0
+                for k, v in extra_v238.items():
+                    if k not in exact:
+                        exact[k] = v
+                        added += 1
+                if added:
+                    zh_data_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+                    print(f"[OK] 已增量补充 {added} 条 v2.38.0 新增汉化词条")
+        except Exception:
+            pass
     return True
 
 

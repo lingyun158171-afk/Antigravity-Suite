@@ -213,7 +213,9 @@
       panelAlpha: 34,     // 0..85 (%)
       brightness: 95,     // 40..130 (%)
       fit: "cover-center", // "cover-center" | "cover-top" | "cover-bottom" | "contain"
-      composerGlow: "google" // "google" | "gemini" | "off"
+      composerGlow: "google", // "google" | "gemini" | "off"
+      sliderTheme: "auto", // "auto" | "spring" | "summer" | "autumn" | "winter" | "nebula"
+      folderIcons: {} // { [projectName]: { color?: string, emoji?: string } }
     };
 
     var state = {
@@ -285,6 +287,22 @@
       if (["google", "gemini", "off"].indexOf(c.composerGlow) < 0) {
         c.composerGlow = "google";
       }
+      if (["auto", "spring", "summer", "autumn", "winter", "nebula"].indexOf(c.sliderTheme) < 0) {
+        c.sliderTheme = "auto";
+      }
+      var fi = {};
+      if (raw && raw.folderIcons && typeof raw.folderIcons === "object" && !Array.isArray(raw.folderIcons)) {
+        Object.keys(raw.folderIcons).forEach(function (k) {
+          var v = raw.folderIcons[k];
+          if (v && typeof v === "object") {
+            fi[String(k)] = {
+              color: typeof v.color === "string" ? v.color : "auto",
+              emoji: typeof v.emoji === "string" ? v.emoji : ""
+            };
+          }
+        });
+      }
+      c.folderIcons = fi;
       return c;
     }
 
@@ -389,35 +407,495 @@
         "  background-color: transparent !important;",
         "  border-right: 1px solid var(--agy-wp-border) !important;",
         "}",
-        "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar .bg-sidebar,",
-        "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar [data-testid='project-header'] {",
-        "  background-color: var(--agy-wp-sticky-bg) !important;",
+        "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar .bg-sidebar {",
+        "  background-color: transparent !important;",
         "}",
-        /* 侧栏会话行发光药丸、悬停洁净遮罩与新建按钮高光 */
+        "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar [data-testid='project-header'] {",
+        "  margin: 3px 0 !important;",
+        "  border-radius: 10px !important;",
+        "  background-color: rgba(255, 255, 255, 0.036) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.01) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.13) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 3px 10px rgba(0, 0, 0, 0.18) !important;",
+        "  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar [data-testid='project-header']:hover {",
+        "  background-color: var(--agy-wp-row-hover) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.21) 0%, rgba(255, 255, 255, 0.07) 52%, rgba(255, 255, 255, 0.02) 100%) !important;",
+        "  border-color: rgba(255, 255, 255, 0.28) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 5px 14px rgba(0, 0, 0, 0.24), 0 0 10px var(--agy-wp-accent-glow) !important;",
+        "  transform: translate3d(0, -0.5px, 0) !important;",
+        "}",
+        /* 侧栏会话行液态玻璃胶囊（未选中轻玻璃，选中高亮主题玻璃） */
+        "html[data-agy-wallpaper-active='true'] [data-testid^='conversation-row-'],",
+        "html[data-agy-wallpaper-active='true'] .agy-sidebar-row {",
+        "  margin: 2.5px 0 !important;",
+        "  border-radius: 10px !important;",
+        "  background-color: rgba(255, 255, 255, 0.026) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.025) 52%, rgba(255, 255, 255, 0.008) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.095) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 7px rgba(0, 0, 0, 0.14) !important;",
+        "  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;",
+        "}",
         "html[data-agy-wallpaper-active='true'] [data-testid^='conversation-row-']:hover,",
         "html[data-agy-wallpaper-active='true'] .agy-sidebar-row:hover {",
         "  background-color: var(--agy-wp-row-hover) !important;",
-        "  border-radius: 8px !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.02) 100%) !important;",
+        "  border-color: rgba(255, 255, 255, 0.24) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 12px rgba(0, 0, 0, 0.20) !important;",
+        "  border-radius: 10px !important;",
         "}",
         "html[data-agy-wallpaper-active='true'] [data-testid^='conversation-row-'][data-selected='true'],",
         "html[data-agy-wallpaper-active='true'] .agy-sidebar-row[data-selected='true'] {",
         "  background-color: var(--agy-wp-row-active) !important;",
-        "  border-radius: 8px !important;",
-        "  box-shadow: inset 0 0 0 1px var(--agy-wp-accent-border) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.02) 100%) !important;",
+        "  border-color: var(--agy-wp-accent-border) !important;",
+        "  border-radius: 10px !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 0 0 1px var(--agy-wp-accent-border), 0 5px 16px rgba(0, 0, 0, 0.26), 0 0 12px var(--agy-wp-accent-glow) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'] :is([data-testid^='conversation-row-'], [data-testid='conversation-row-history']) :is(.agy-row-actions, [class*='top-0 bottom-0'])::before {",
         "  background: none !important;",
         "  background-image: none !important;",
         "  box-shadow: none !important;",
         "}",
-        "html[data-agy-wallpaper-active='true'] [data-testid='new-conversation-button'] {",
-        "  border: 1px solid var(--agy-wp-accent-border) !important;",
-        "  box-shadow: inset 0 1px 0 var(--agy-wp-specular) !important;",
-        "  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;",
+
+        /* ── Apple iOS 26 Liquid Glass 液态玻璃按钮体系（纯 CSS 菲涅耳高光 + 零 backdrop-filter，满帧 120fps） ── */
+        "html[data-agy-wallpaper-active='true'] [data-testid='new-conversation-button'],",
+        "html[data-agy-wallpaper-active='true'] [data-testid='automations-button'],",
+        "html[data-agy-wallpaper-active='true'] [data-testid='plugins-button'],",
+        "html[data-agy-wallpaper-active='true'] [data-testid='settings-button'] {",
+        "  position: relative !important;",
+        "  border-radius: 11px !important;",
+        "  background-color: rgba(255, 255, 255, 0.045) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.055) 48%, rgba(255, 255, 255, 0.02) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.16) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40), inset 0 -1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.22) !important;",
+        "  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;",
         "}",
-        "html[data-agy-wallpaper-active='true'] [data-testid='new-conversation-button']:hover {",
+        "html[data-agy-wallpaper-active='true'] [data-testid='new-conversation-button'] {",
+        "  background-color: var(--agy-wp-row-hover) !important;",
+        "  border-color: var(--agy-wp-accent-border) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 5px 16px rgba(0, 0, 0, 0.26) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='new-conversation-button']:hover,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='automations-button']:hover,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='plugins-button']:hover,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='settings-button']:hover {",
         "  background-color: var(--agy-wp-row-active) !important;",
-        "  border-color: var(--agy-wp-accent) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.03) 100%) !important;",
+        "  border-color: rgba(255, 255, 255, 0.34) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.60), inset 0 -1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.30), 0 0 14px var(--agy-wp-accent-glow) !important;",
+        "  transform: translate3d(0, -0.5px, 0) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='new-conversation-button']:active,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='automations-button']:active,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='plugins-button']:active,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='settings-button']:active {",
+        "  transform: scale(0.975) !important;",
+        "}",
+        /* 顶栏与输入框液态玻璃胶囊（壁纸按钮、打开 IDE、模型选择、极速模式、隐藏 snow） */
+        "html[data-agy-wallpaper-active='true'] #agy-wallpaper-btn,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='open-editor-empty'],",
+        "html[data-agy-wallpaper-active='true'] [data-testid='holiday-frost-dismiss-button'] {",
+        "  border-radius: 999px !important;",
+        "  background-color: rgba(255, 255, 255, 0.06) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.02) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.20) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 4px 12px rgba(0, 0, 0, 0.24) !important;",
+        "  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] #agy-wallpaper-btn:hover,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='open-editor-empty']:hover,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='holiday-frost-dismiss-button']:hover {",
+        "  background-color: var(--agy-wp-row-active) !important;",
+        "  border-color: rgba(255, 255, 255, 0.38) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 16px rgba(0, 0, 0, 0.30), 0 0 12px var(--agy-wp-accent-glow) !important;",
+        "  transform: translate3d(0, -0.5px, 0) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-trigger'],",
+        "html[data-agy-wallpaper-active='true'] [data-testid='permissions-selector-trigger'] {",
+        "  border-radius: 999px !important;",
+        "  background-color: rgba(255, 255, 255, 0.04) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.01) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.14) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 8px rgba(0, 0, 0, 0.16) !important;",
+        "  transition: transform 0.15s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-trigger']:hover,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='permissions-selector-trigger']:hover {",
+        "  background-color: rgba(255, 255, 255, 0.09) !important;",
+        "  border-color: rgba(255, 255, 255, 0.28) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 4px 12px rgba(0, 0, 0, 0.22) !important;",
+        "}",
+        /* 浅色模式液态玻璃适配 */
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) :is([data-testid='new-conversation-button'], [data-testid='automations-button'], [data-testid='plugins-button'], [data-testid='settings-button'], #agy-wallpaper-btn, [data-testid='open-editor-empty'], [data-testid='model-selector-trigger'], [data-testid='permissions-selector-trigger']) {",
+        "  background-color: rgba(255, 255, 255, 0.42) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.32) 55%, rgba(255, 255, 255, 0.18) 100%) !important;",
+        "  border-color: rgba(255, 255, 255, 0.72) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 10px rgba(15, 23, 42, 0.08) !important;",
+        "}",
+
+        /* ── 模型选择弹层与下拉菜单：iOS 26 Liquid Glass 自适应液态玻璃质感（0.93 高遮蔽玻璃底防止穿透底栏文字，严禁碰 z-index / pointer-events / backdrop-filter） ── */
+        "html[data-agy-wallpaper-active='true'] [role='menu'],",
+        "html[data-agy-wallpaper-active='true'] [role='listbox'],",
+        "html[data-agy-wallpaper-active='true'] .surface-menu {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 18%, rgba(10, 16, 28, 0.93)) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 44%, rgba(255, 255, 255, 0.01) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.24) !important;",
+        "  border-radius: 16px !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 20px 52px rgba(0, 0, 0, 0.58), 0 0 22px var(--agy-wp-accent-glow) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='menu'],",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='listbox'],",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) .surface-menu {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 10%, rgba(255, 255, 255, 0.94)) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.78) 55%, rgba(248, 250, 252, 0.72) 100%) !important;",
+        "  border-color: rgba(255, 255, 255, 0.90) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 16px 42px rgba(15, 23, 42, 0.16) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-panel'],",
+        "html[data-agy-wallpaper-active='true'] [role='menu'] .bg-popover:not([role='menu']),",
+        "html[data-agy-wallpaper-active='true'] [role='menu'] .bg-card:not([role='menu']),",
+        "html[data-agy-wallpaper-active='true'] [role='menu'] .bg-background:not([role='menu']) {",
+        "  background-color: transparent !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-panel'] [role='menuitem'],",
+        "html[data-agy-wallpaper-active='true'] [role='menu'] [role='menuitem'] {",
+        "  border-radius: 10px !important;",
+        "  transition: background-color 0.14s ease, box-shadow 0.14s ease !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-panel'] [data-ces-model-selected='true'],",
+        "html[data-agy-wallpaper-active='true'] [role='menu'] [role='menuitem']:hover,",
+        "html[data-agy-wallpaper-active='true'] [role='menu'] [role='menuitem'][data-highlighted] {",
+        "  background-color: var(--agy-wp-row-active) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.01) 100%) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 0 0 1px var(--agy-wp-accent-border) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-panel'] a,",
+        "html[data-agy-wallpaper-active='true'] [data-testid='model-selector-panel'] button:not([role='menuitem']):not(.agy-slider-dot) {",
+        "  border-radius: 999px !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.02) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.22) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 3px 10px rgba(0, 0, 0, 0.22) !important;",
+        "}",
+
+        /* ── 全局悬浮提示框（Tooltip，含模型「新建 ⓘ」提示）：自适应液态玻璃 ── */
+        "html[data-agy-wallpaper-active='true'] [role='tooltip'],",
+        "html[data-agy-wallpaper-active='true'] .compact-tooltip,",
+        "html[data-agy-wallpaper-active='true'] [class*='reactTooltipComponenttooltip'],",
+        "html[data-agy-wallpaper-active='true'] [class*='reactTooltipCoretooltip'] {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 18%, rgba(10, 16, 28, 0.93)) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.01) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.22) !important;",
+        "  border-radius: 12px !important;",
+        "  color: rgba(241, 245, 249, 0.95) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.44), 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 14px var(--agy-wp-accent-glow) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) :is([role='tooltip'], .compact-tooltip, [class*='reactTooltipComponenttooltip'], [class*='reactTooltipCoretooltip']) {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 10%, rgba(255, 255, 255, 0.94)) !important;",
+        "  border-color: rgba(255, 255, 255, 0.90) !important;",
+        "  color: rgba(15, 23, 42, 0.92) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 10px 26px rgba(15, 23, 42, 0.14) !important;",
+        "}",
+
+        /* ── 设置弹窗与模态对话框（[role='dialog']）：macOS 26 液态玻璃面板 ── */
+        "html[data-agy-wallpaper-active='true'] [role='dialog'] {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 16%, rgba(10, 16, 28, 0.91)) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.01) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.20) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 24px 64px rgba(0, 0, 0, 0.56), 0 0 26px var(--agy-wp-accent-glow) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [role='dialog'] .bg-background,",
+        "html[data-agy-wallpaper-active='true'] [role='dialog'] .surface-opaque {",
+        "  background-color: transparent !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [role='dialog'] .bg-sidebar {",
+        "  background-color: rgba(255, 255, 255, 0.035) !important;",
+        "  border-color: rgba(255, 255, 255, 0.10) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [role='dialog'] .bg-card,",
+        "html[data-agy-wallpaper-active='true'] [role='dialog'] .bg-popover {",
+        "  background-color: rgba(255, 255, 255, 0.045) !important;",
+        "  border-color: rgba(255, 255, 255, 0.13) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='dialog'] {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 10%, rgba(255, 255, 255, 0.93)) !important;",
+        "  border-color: rgba(255, 255, 255, 0.88) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 20px 54px rgba(15, 23, 42, 0.16) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='dialog'] .bg-sidebar {",
+        "  background-color: rgba(15, 23, 42, 0.035) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='dialog'] :is(.bg-card, .bg-popover) {",
+        "  background-color: rgba(255, 255, 255, 0.65) !important;",
+        "  border-color: rgba(15, 23, 42, 0.10) !important;",
+        "}",
+        /* 设置页分段切换按钮（排队/立即发送、Enter/Ctrl+Enter、默认/详细、主题、对比度、打开方式等）→ iOS 26 液态玻璃胶囊 */
+        "html[data-agy-wallpaper-active='true'] [data-slot='toggle-group'] {",
+        "  background-color: color-mix(in srgb, var(--agy-wp-accent) 12%, rgba(255, 255, 255, 0.04)) !important;",
+        "  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, rgba(255, 255, 255, 0.04) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.18) !important;",
+        "  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.26), 0 1px 0 rgba(255, 255, 255, 0.12) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-slot='toggle-group'] button {",
+        "  border: 1px solid transparent !important;",
+        "  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-slot='toggle-group'] button:hover:not([data-pressed]):not([aria-pressed='true']) {",
+        "  background-color: rgba(255, 255, 255, 0.08) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [data-slot='toggle-group'] button[data-pressed],",
+        "html[data-agy-wallpaper-active='true'] [data-slot='toggle-group'] button[aria-pressed='true'] {",
+        "  background-color: var(--agy-wp-row-hover) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.30) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 3px 10px rgba(0, 0, 0, 0.24) !important;",
+        "  color: #ffffff !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [data-slot='toggle-group'] {",
+        "  background-color: rgba(15, 23, 42, 0.05) !important;",
+        "  border-color: rgba(15, 23, 42, 0.12) !important;",
+        "  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [data-slot='toggle-group'] button[data-pressed],",
+        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [data-slot='toggle-group'] button[aria-pressed='true'] {",
+        "  background-color: rgba(255, 255, 255, 0.85) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.68) 100%) !important;",
+        "  border-color: rgba(255, 255, 255, 0.95) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 8px rgba(15, 23, 42, 0.12) !important;",
+        "  color: #0f172a !important;",
+        "}",
+        /* 设置页下拉框（如 极速 / 跟随系统）同样液态玻璃化 */
+        "html[data-agy-wallpaper-active='true'] [role='combobox'] {",
+        "  background-color: rgba(255, 255, 255, 0.05) !important;",
+        "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.015) 100%) !important;",
+        "  border: 1px solid rgba(255, 255, 255, 0.18) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 3px 10px rgba(0, 0, 0, 0.20) !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'] [role='combobox']:hover {",
+        "  background-color: var(--agy-wp-row-hover) !important;",
+        "  border-color: rgba(255, 255, 255, 0.30) !important;",
+        "}",
+
+        /* ── macOS 液态玻璃立体文件夹图标 & 单个项目自定义选单 ── */
+        ".agy-folder-icon {",
+        "  display: inline-flex;",
+        "  align-items: center;",
+        "  justify-content: center;",
+        "  width: 19px;",
+        "  height: 19px;",
+        "  flex-shrink: 0;",
+        "  border-radius: 6px;",
+        "  cursor: pointer;",
+        "  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;",
+        "}",
+        ".agy-folder-icon:hover {",
+        "  transform: scale(1.14);",
+        "  filter: brightness(1.12);",
+        "}",
+        ".agy-folder-icon svg {",
+        "  width: 18px;",
+        "  height: 18px;",
+        "  display: block;",
+        "  overflow: visible;",
+        "  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.34));",
+        "}",
+        ".agy-folder-emoji-pill {",
+        "  width: 20px;",
+        "  height: 20px;",
+        "  border-radius: 7px;",
+        "  display: inline-flex;",
+        "  align-items: center;",
+        "  justify-content: center;",
+        "  font-size: 12px;",
+        "  line-height: 1;",
+        "  background-image: linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.06) 55%, rgba(255,255,255,0.02) 100%);",
+        "  border: 1px solid rgba(255, 255, 255, 0.24);",
+        "  box-shadow: inset 0 1px 0 rgba(255,255,255,0.48), 0 2px 6px rgba(0,0,0,0.28);",
+        "}",
+        "#agy-folder-picker {",
+        "  position: fixed;",
+        "  z-index: 2147483005;",
+        "  width: 268px;",
+        "  padding: 12px;",
+        "  border-radius: 16px;",
+        "  background-color: rgba(14, 19, 32, 0.88);",
+        "  background-image: linear-gradient(155deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 48%, rgba(255,255,255,0.015) 100%);",
+        "  border: 1px solid rgba(255, 255, 255, 0.22);",
+        "  box-shadow: inset 0 1px 0 rgba(255,255,255,0.46), 0 20px 50px rgba(0,0,0,0.55);",
+        "  color: #f1f5f9;",
+        "  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', sans-serif;",
+        "  user-select: none;",
+        "  display: none;",
+        "}",
+        "#agy-folder-picker.is-open { display: block; }",
+        ".agy-fp-head {",
+        "  display: flex; align-items: center; justify-content: space-between; gap: 8px;",
+        "  margin-bottom: 10px; padding-bottom: 8px;",
+        "  border-bottom: 1px solid rgba(255,255,255,0.10);",
+        "}",
+        ".agy-fp-title { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
+        ".agy-fp-reset {",
+        "  font-size: 11px; padding: 3px 8px; border-radius: 999px; cursor: pointer;",
+        "  background: rgba(255,255,255,0.08); color: rgba(241,245,249,0.88);",
+        "  border: 1px solid rgba(255,255,255,0.16);",
+        "}",
+        ".agy-fp-reset:hover { background: rgba(255,255,255,0.18); }",
+        ".agy-fp-label { font-size: 11px; opacity: 0.72; margin: 4px 0 6px; }",
+        ".agy-fp-colors { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }",
+        ".agy-fp-color {",
+        "  width: 24px; height: 24px; border-radius: 999px; cursor: pointer; border: 2px solid rgba(255,255,255,0.22);",
+        "  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 6px rgba(0,0,0,0.3);",
+        "  transition: transform 0.14s ease, border-color 0.14s ease;",
+        "}",
+        ".agy-fp-color:hover { transform: scale(1.14); }",
+        ".agy-fp-color.is-selected { border-color: #ffffff; transform: scale(1.14); box-shadow: 0 0 0 2px rgba(255,255,255,0.35); }",
+        ".agy-fp-emojis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }",
+        ".agy-fp-emoji {",
+        "  height: 32px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center;",
+        "  font-size: 15px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10);",
+        "  transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;",
+        "}",
+        ".agy-fp-emoji:hover { background: rgba(255,255,255,0.16); transform: scale(1.08); }",
+        ".agy-fp-emoji.is-selected { background: rgba(56,189,248,0.24); border-color: rgba(125,211,252,0.75); }",
+        ".agy-fp-tip { margin-top: 9px; font-size: 10.5px; opacity: 0.56; text-align: center; }",
+
+        /* ── 推理等级滑条：四季主题 + 经典极光紫配色（纯 CSS 零开销，兼容原版与壁纸模式） ── */
+        /* 🌸 春 · 阳光嫩叶黄绿（从 0% 起就清亮透光，嫩芽萤火粒子带清晰轮廓） */
+        "html[data-agy-slider-theme='spring'] .ces-inline:not([data-theme='claude']) .ces-fill,",
+        "html[data-agy-slider-theme='spring'] .ces-root:not([data-theme='claude']) .ces-fill {",
+        "  background: linear-gradient(90deg, #74b816 0%, #94d82d 38%, #c0eb75 74%, #e9f998 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='spring'] .ces-inline:not([data-theme='claude']) .ces-energy,",
+        "html[data-agy-slider-theme='spring'] .ces-root:not([data-theme='claude']) .ces-energy {",
+        "  background: linear-gradient(90deg, #65a30d 0%, #84cc16 36%, #bef264 72%, #f0f99d 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='spring'] .ces-inline:not([data-theme='claude']) .ces-star__dot,",
+        "html[data-agy-slider-theme='spring'] .ces-root:not([data-theme='claude']) .ces-star__dot {",
+        "  width: 3.6px !important;",
+        "  height: 3.6px !important;",
+        "  background: #ffffff !important;",
+        "  box-shadow: 0 0 0 1px rgba(63, 98, 18, 0.48), 0 0 6px rgba(101, 163, 13, 0.85) !important;",
+        "}",
+        "html[data-agy-slider-theme='spring'] .ces-track.is-dragging .ces-knob {",
+        "  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.44), 0 0 0 4px rgba(163, 230, 53, 0.34) !important;",
+        "}",
+        "html[data-agy-slider-theme='spring'] .ces-ag-effort-row {",
+        "  border-color: rgba(163, 230, 53, 0.40) !important;",
+        "  box-shadow: 0 0 14px rgba(132, 204, 22, 0.16) !important;",
+        "}",
+
+        /* 🌊 夏 · 薄荷晴空 */
+        "html[data-agy-slider-theme='summer'] .ces-inline:not([data-theme='claude']) .ces-fill,",
+        "html[data-agy-slider-theme='summer'] .ces-root:not([data-theme='claude']) .ces-fill {",
+        "  background: linear-gradient(90deg, #0284c7 0%, #06b6d4 36%, #2dd4bf 72%, #7dd3fc 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='summer'] .ces-inline:not([data-theme='claude']) .ces-energy,",
+        "html[data-agy-slider-theme='summer'] .ces-root:not([data-theme='claude']) .ces-energy {",
+        "  background: linear-gradient(90deg, #0369a1 0%, #0891b2 32%, #22d3ee 66%, #99f6e4 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='summer'] .ces-inline:not([data-theme='claude']) .ces-star__dot,",
+        "html[data-agy-slider-theme='summer'] .ces-root:not([data-theme='claude']) .ces-star__dot {",
+        "  background: #f0fdfa !important;",
+        "  box-shadow: 0 0 6px rgba(125, 211, 252, 0.96) !important;",
+        "}",
+        "html[data-agy-slider-theme='summer'] .ces-track.is-dragging .ces-knob {",
+        "  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.44), 0 0 0 4px rgba(34, 211, 238, 0.30) !important;",
+        "}",
+        "html[data-agy-slider-theme='summer'] .ces-ag-effort-row {",
+        "  border-color: rgba(45, 212, 191, 0.40) !important;",
+        "  box-shadow: 0 0 14px rgba(6, 182, 212, 0.16) !important;",
+        "}",
+
+        /* 🍁 秋 · 枫叶琥珀 */
+        "html[data-agy-slider-theme='autumn'] .ces-inline:not([data-theme='claude']) .ces-fill,",
+        "html[data-agy-slider-theme='autumn'] .ces-root:not([data-theme='claude']) .ces-fill {",
+        "  background: linear-gradient(90deg, #9a3412 0%, #ea580c 34%, #f59e0b 68%, #fde047 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='autumn'] .ces-inline:not([data-theme='claude']) .ces-energy,",
+        "html[data-agy-slider-theme='autumn'] .ces-root:not([data-theme='claude']) .ces-energy {",
+        "  background: linear-gradient(90deg, #7c2d12 0%, #dc2626 28%, #f59e0b 66%, #fef08a 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='autumn'] .ces-inline:not([data-theme='claude']) .ces-star__dot,",
+        "html[data-agy-slider-theme='autumn'] .ces-root:not([data-theme='claude']) .ces-star__dot {",
+        "  background: #fffbeb !important;",
+        "  box-shadow: 0 0 6px rgba(253, 224, 71, 0.96) !important;",
+        "}",
+        "html[data-agy-slider-theme='autumn'] .ces-track.is-dragging .ces-knob {",
+        "  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.44), 0 0 0 4px rgba(245, 158, 11, 0.32) !important;",
+        "}",
+        "html[data-agy-slider-theme='autumn'] .ces-ag-effort-row {",
+        "  border-color: rgba(245, 158, 11, 0.42) !important;",
+        "  box-shadow: 0 0 14px rgba(234, 88, 12, 0.16) !important;",
+        "}",
+
+        /* ❄️ 冬 · 浅色寒冰晶雪（清透冰蓝底 + 冰晶折射描边雪花粒子，全段清晰可见） */
+        "html[data-agy-slider-theme='winter'] .ces-inline:not([data-theme='claude']) .ces-fill,",
+        "html[data-agy-slider-theme='winter'] .ces-root:not([data-theme='claude']) .ces-fill {",
+        "  background: linear-gradient(90deg, #60a5fa 0%, #7dd3fc 36%, #bae6fd 72%, #dbeafe 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='winter'] .ces-inline:not([data-theme='claude']) .ces-energy,",
+        "html[data-agy-slider-theme='winter'] .ces-root:not([data-theme='claude']) .ces-energy {",
+        "  background: linear-gradient(90deg, #3b82f6 0%, #7dd3fc 36%, #bae6fd 72%, #e0f2fe 100%) !important;",
+        "}",
+        "html[data-agy-slider-theme='winter'] .ces-inline:not([data-theme='claude']) .ces-star__dot,",
+        "html[data-agy-slider-theme='winter'] .ces-root:not([data-theme='claude']) .ces-star__dot {",
+        "  width: 3.6px !important;",
+        "  height: 3.6px !important;",
+        "  background: #ffffff !important;",
+        "  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.56), 0 0 6px rgba(14, 165, 233, 0.90), 0 0 2px rgba(15, 23, 42, 0.28) !important;",
+        "}",
+        "html[data-agy-slider-theme='winter'] .ces-track.is-dragging .ces-knob {",
+        "  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.44), 0 0 0 4px rgba(203, 224, 242, 0.38) !important;",
+        "}",
+        "html[data-agy-slider-theme='winter'] .ces-ag-effort-row {",
+        "  border-color: rgba(203, 224, 242, 0.36) !important;",
+        "  box-shadow: 0 0 14px rgba(148, 179, 206, 0.18) !important;",
+        "}",
+
+        /* 模型菜单内「推理等级」快捷切换色点（彩色实体圆点） */
+        ".agy-slider-dots {",
+        "  display: inline-flex;",
+        "  align-items: center;",
+        "  gap: 6px;",
+        "  margin-top: 6px;",
+        "  align-self: flex-start;",
+        "  padding: 3px 8px;",
+        "  border-radius: 999px;",
+        "  background: rgba(255, 255, 255, 0.05);",
+        "  border: 1px solid rgba(255, 255, 255, 0.12);",
+        "}",
+        ".agy-slider-dot {",
+        "  width: 11px !important;",
+        "  height: 11px !important;",
+        "  min-width: 11px !important;",
+        "  border-radius: 999px !important;",
+        "  border: 1.4px solid rgba(255, 255, 255, 0.45) !important;",
+        "  outline: none !important;",
+        "  padding: 0 !important;",
+        "  cursor: pointer;",
+        "  opacity: 0.80;",
+        "  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;",
+        "  transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease !important;",
+        "}",
+        ".agy-slider-dot[data-slider-theme-id='auto'] { background: conic-gradient(#a3e635, #22d3ee, #f59e0b, #cbd5e1, #a3e635) !important; }",
+        ".agy-slider-dot[data-slider-theme-id='spring'] { background: linear-gradient(135deg, #84cc16, #fef08a) !important; }",
+        ".agy-slider-dot[data-slider-theme-id='summer'] { background: linear-gradient(135deg, #06b6d4, #7dd3fc) !important; }",
+        ".agy-slider-dot[data-slider-theme-id='autumn'] { background: linear-gradient(135deg, #ea580c, #fde047) !important; }",
+        ".agy-slider-dot[data-slider-theme-id='winter'] { background: linear-gradient(135deg, #93c5fd, #f8fbff) !important; }",
+        ".agy-slider-dot[data-slider-theme-id='nebula'] { background: linear-gradient(135deg, #6366f1, #c084fc) !important; }",
+        ".agy-slider-dot:hover { opacity: 1; transform: scale(1.26); }",
+        ".agy-slider-dot.is-active {",
+        "  opacity: 1;",
+        "  transform: scale(1.24);",
+        "  border-color: #ffffff !important;",
+        "  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.48), 0 0 8px rgba(255, 255, 255, 0.4) !important;",
+        "}",
+        ".agy-wp-season-grid {",
+        "  display: grid;",
+        "  grid-template-columns: repeat(3, 1fr);",
+        "  gap: 5px;",
         "}",
 
         /* 主对话区与辅助面板 */
@@ -446,21 +924,23 @@
         "}",
         "html[data-agy-wallpaper-active='true'] .surface-composer {",
         "  position: relative !important;",
-        "  background-color: var(--agy-wp-accent-border) !important;",
-        "  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--agy-wp-border), inset 0 1px 0 var(--agy-wp-specular) !important;",
-        "  transition: box-shadow 0.22s ease, background-color 0.22s ease !important;",
+        "  background: linear-gradient(180deg, color-mix(in srgb, var(--agy-wp-accent) 22%, rgba(16, 24, 38, 0.56)) 0%, color-mix(in srgb, var(--agy-wp-accent) 14%, rgba(10, 16, 28, 0.68)) 100%) !important;",
+        "  border: 1px solid color-mix(in srgb, var(--agy-wp-accent) 36%, rgba(255, 255, 255, 0.18)) !important;",
+        "  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;",
+        "  transition: box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease !important;",
         "}",
         "html[data-agy-wallpaper-active='true'] .surface-composer:focus-within {",
-        "  background-color: var(--agy-wp-accent-soft) !important;",
-        "  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32), 0 0 18px var(--agy-wp-accent-glow) !important;",
+        "  background: linear-gradient(180deg, color-mix(in srgb, var(--agy-wp-accent) 26%, rgba(18, 26, 42, 0.60)) 0%, color-mix(in srgb, var(--agy-wp-accent) 16%, rgba(10, 16, 28, 0.72)) 100%) !important;",
+        "  border-color: var(--agy-wp-accent) !important;",
+        "  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.34), 0 0 18px var(--agy-wp-accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.38) !important;",
         "}",
         /* 谷歌四色 / Gemini 极光流光外圈（纯 CSS Houdini 角度旋转 + mask 镂空，零裁切、零交互遮挡） */
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='google'] .surface-composer {",
-        "  background-color: transparent !important;",
+        "  border-color: transparent !important;",
         "  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.30), -10px 0 22px -10px rgba(66, 133, 244, 0.44), 10px 0 22px -10px rgba(234, 67, 53, 0.38), 0 8px 22px -10px rgba(52, 168, 83, 0.36), 0 -4px 18px -10px rgba(251, 188, 5, 0.30) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='google'] .surface-composer:focus-within {",
-        "  background-color: transparent !important;",
+        "  border-color: transparent !important;",
         "  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36), -14px 0 28px -8px rgba(66, 133, 244, 0.62), 14px 0 28px -8px rgba(234, 67, 53, 0.56), 0 10px 28px -8px rgba(52, 168, 83, 0.50), 0 -6px 24px -8px rgba(251, 188, 5, 0.46) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='google'] .surface-composer::before,",
@@ -488,11 +968,11 @@
         "  background: conic-gradient(from var(--agy-g-angle), #4285f4 0deg, #34a853 90deg, #fbbc05 180deg, #ea4335 270deg, #4285f4 360deg) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='gemini'] .surface-composer {",
-        "  background-color: transparent !important;",
+        "  border-color: transparent !important;",
         "  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.30), -10px 0 24px -10px rgba(66, 133, 244, 0.46), 10px 0 24px -10px rgba(217, 101, 112, 0.40), 0 8px 24px -10px rgba(155, 114, 203, 0.44), 0 -4px 18px -10px rgba(56, 189, 248, 0.34) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='gemini'] .surface-composer:focus-within {",
-        "  background-color: transparent !important;",
+        "  border-color: transparent !important;",
         "  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36), -14px 0 30px -8px rgba(66, 133, 244, 0.64), 14px 0 30px -8px rgba(217, 101, 112, 0.56), 0 10px 30px -8px rgba(155, 114, 203, 0.62), 0 -6px 24px -8px rgba(56, 189, 248, 0.48) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'][data-agy-composer-glow='gemini'] .surface-composer::before {",
@@ -505,7 +985,9 @@
         "  animation-duration: 3.6s !important;",
         "}",
         "html[data-agy-wallpaper-active='true'] .surface-composer-card {",
-        "  background-color: var(--agy-wp-composer-bg) !important;",
+        "  background: linear-gradient(180deg, color-mix(in srgb, var(--agy-wp-accent) 14%, rgba(10, 16, 28, 0.44)) 0%, color-mix(in srgb, var(--agy-wp-accent) 10%, rgba(8, 13, 24, 0.54)) 100%) !important;",
+        "  border-color: color-mix(in srgb, var(--agy-wp-accent) 28%, rgba(255, 255, 255, 0.14)) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;",
         "}",
         "html[data-agy-wallpaper-active='true'] .agy-user-bubble,",
         "html[data-agy-wallpaper-active='true'] [data-testid='user-message-bubble'] {",
@@ -1463,6 +1945,7 @@
         rootEl.style.setProperty("--agy-wp-specular", "rgba(255, 255, 255, 0.7)");
       }
 
+      syncSliderThemeAttr();
       if (!isActiveWallpaper()) {
         rootEl.removeAttribute("data-agy-wallpaper-active");
         rootEl.removeAttribute("data-agy-composer-glow");
@@ -1483,6 +1966,91 @@
       bakeWallpaperCanvasNow(false);
       syncTitleBarColor();
       updateButtonLabel();
+    }
+
+    var SLIDER_THEMES = [
+      { id: "auto",   label: "自动随季", short: "自动", dot: "conic-gradient(#a3e635, #22d3ee, #f59e0b, #cbd5e1, #a3e635)" },
+      { id: "spring", label: "🌿 春·嫩叶", short: "春",   dot: "linear-gradient(135deg, #84cc16, #fef08a)" },
+      { id: "summer", label: "🌊 夏·薄荷", short: "夏",   dot: "linear-gradient(135deg, #06b6d4, #7dd3fc)" },
+      { id: "autumn", label: "🍁 秋·枫珀", short: "秋",   dot: "linear-gradient(135deg, #ea580c, #fde047)" },
+      { id: "winter", label: "❄️ 冬·寒冰", short: "冬",   dot: "linear-gradient(135deg, #4b6584, #f0f7ff)" },
+      { id: "nebula", label: "🌌 经典紫",   short: "紫",   dot: "linear-gradient(135deg, #6366f1, #c084fc)" }
+    ];
+
+    function resolveEffectiveSliderTheme(pref) {
+      var mode = pref || "auto";
+      if (mode === "auto") {
+        var m = new Date().getMonth();
+        if (m >= 2 && m <= 4) return "spring";
+        if (m >= 5 && m <= 7) return "summer";
+        if (m >= 8 && m <= 10) return "autumn";
+        return "winter";
+      }
+      return mode;
+    }
+
+    function syncSliderThemeAttr() {
+      var pref = state.config.sliderTheme || "auto";
+      var eff = resolveEffectiveSliderTheme(pref);
+      if (eff === "nebula") {
+        document.documentElement.removeAttribute("data-agy-slider-theme");
+      } else {
+        document.documentElement.setAttribute("data-agy-slider-theme", eff);
+      }
+      document.querySelectorAll(".agy-slider-dot").forEach(function (dot) {
+        var id = dot.getAttribute("data-slider-theme-id");
+        if (id === pref) dot.classList.add("is-active");
+        else dot.classList.remove("is-active");
+      });
+    }
+
+    function setSliderTheme(themeId) {
+      if (["auto", "spring", "summer", "autumn", "winter", "nebula"].indexOf(themeId) < 0) return;
+      state.config.sliderTheme = themeId;
+      syncSliderThemeAttr();
+      persistConfigNow();
+      if (state.panelOpen) renderPanelBody();
+    }
+
+    function mountSliderInlineDots() {
+      if (destroyed) return;
+      var headerRow = document.querySelector(".ces-ag-effort-row");
+      if (!headerRow) return;
+      var existing = headerRow.querySelector(".agy-slider-dots");
+      if (existing) {
+        syncSliderThemeAttr();
+        return;
+      }
+      var box = document.createElement("div");
+      box.className = "agy-slider-dots";
+      box.setAttribute("data-ag-localization-skip", "true");
+      box.setAttribute("data-ces-part", "slider-theme-dots");
+      box.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      box.addEventListener("mousedown", function (e) { e.stopPropagation(); });
+      box.addEventListener("click", function (e) { e.stopPropagation(); });
+
+      SLIDER_THEMES.forEach(function (st) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "agy-slider-dot" + ((state.config.sliderTheme || "auto") === st.id ? " is-active" : "");
+        btn.setAttribute("data-slider-theme-id", st.id);
+        btn.setAttribute("data-ag-localization-skip", "true");
+        btn.title = "滑条配色：" + st.label;
+        btn.style.background = st.dot;
+        btn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          setSliderTheme(st.id);
+        });
+        box.appendChild(btn);
+      });
+
+      var valEl = headerRow.querySelector(".ces-ag-effort-value");
+      if (valEl && valEl.parentElement === headerRow) {
+        headerRow.insertBefore(box, valEl);
+      } else {
+        headerRow.appendChild(box);
+      }
     }
 
     // ── 持久化（本地磁盘壁纸库优先 + 热注入阶段自动降级与无损迁移） ────────────────
@@ -2230,6 +2798,29 @@
       });
       controls.appendChild(glowRow);
 
+      var seasonHead = document.createElement("div");
+      seasonHead.className = "agy-aslider-head";
+      var curSeasonEff = resolveEffectiveSliderTheme(state.config.sliderTheme);
+      var seasonNames = { spring: "春·生机", summer: "夏·薄荷", autumn: "秋·枫珀", winter: "冬·寒冰", nebula: "经典紫" };
+      seasonHead.innerHTML =
+        '<span class="agy-aslider-label">推理滑条四季配色</span>' +
+        '<span class="agy-aslider-val">' + (seasonNames[curSeasonEff] || "") + "</span>";
+      controls.appendChild(seasonHead);
+
+      var seasonGrid = document.createElement("div");
+      seasonGrid.className = "agy-wp-season-grid";
+      SLIDER_THEMES.forEach(function (st) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "agy-wp-fit-btn" + ((state.config.sliderTheme || "auto") === st.id ? " is-active" : "");
+        b.innerHTML = '<span class="agy-wp-glow-dot" style="background:' + st.dot + '"></span>' + st.label;
+        b.addEventListener("click", function () {
+          setSliderTheme(st.id);
+        });
+        seasonGrid.appendChild(b);
+      });
+      controls.appendChild(seasonGrid);
+
       var foot = document.createElement("div");
       foot.className = "agy-wp-status";
       var modeHint = document.createElement("span");
@@ -2247,6 +2838,7 @@
         state.config.brightness = DEFAULT_CONFIG.brightness;
         state.config.fit = DEFAULT_CONFIG.fit;
         state.config.composerGlow = DEFAULT_CONFIG.composerGlow;
+        state.config.sliderTheme = DEFAULT_CONFIG.sliderTheme;
         applyVisualState();
         persistConfigNow();
         renderPanelBody();
@@ -2342,7 +2934,313 @@
       toolbar.insertBefore(wrap, toolbar.firstChild);
     }
 
+    var FOLDER_PICKER_ID = "agy-folder-picker";
+    var FOLDER_COLORS = [
+      { id: "auto",   name: "跟随主题", back: null, front1: null, front2: null, tint: null },
+      { id: "blue",   name: "晴空蓝",   back: "#0284c7", front1: "#7dd3fc", front2: "#0ea5e9", tint: "rgba(56, 189, 248, 0.26)" },
+      { id: "violet", name: "极光紫",   back: "#7c3aed", front1: "#d8b4fe", front2: "#8b5cf6", tint: "rgba(167, 139, 250, 0.26)" },
+      { id: "rose",   name: "樱花粉",   back: "#e11d48", front1: "#fda4af", front2: "#f43f5e", tint: "rgba(251, 113, 133, 0.26)" },
+      { id: "mint",   name: "薄荷青",   back: "#0d9488", front1: "#5eead4", front2: "#14b8a6", tint: "rgba(45, 212, 191, 0.26)" },
+      { id: "amber",  name: "琥珀金",   back: "#d97706", front1: "#fde68a", front2: "#f59e0b", tint: "rgba(251, 191, 36, 0.26)" },
+      { id: "coral",  name: "珊瑚橙",   back: "#ea580c", front1: "#fdba74", front2: "#f97316", tint: "rgba(251, 146, 60, 0.26)" },
+      { id: "silver", name: "液态银",   back: "#64748b", front1: "#f1f5f9", front2: "#94a3b8", tint: "rgba(226, 232, 240, 0.24)" }
+    ];
+    var FOLDER_EMOJIS = [
+      "", "🌐", "🔬", "💻", "📐", "📚",
+      "💖", "⚡", "🎨", "🚀", "🧠", "📝",
+      "🎮", "🎵", "❄️", "⭐", "🔥", "🧪",
+      "🛠️", "📦", "🌸", "🐱", "💎", "✨"
+    ];
+    var folderObserver = null;
+    var folderObservedRoot = null;
+    var folderSyncScheduled = false;
+    var activePickerProject = "";
+    var folderGradUid = 0;
+
+    function resolveFolderPalette(colorId) {
+      if (colorId && colorId !== "auto") {
+        for (var i = 0; i < FOLDER_COLORS.length; i++) {
+          if (FOLDER_COLORS[i].id === colorId) return FOLDER_COLORS[i];
+        }
+      }
+      // 跟随当前壁纸主色（若原版模式则用经典苹果晴空蓝）
+      var accent = (document.documentElement.style.getPropertyValue("--agy-wp-accent") || "").trim();
+      if (accent && isActiveWallpaper()) {
+        return {
+          id: "auto",
+          back: "color-mix(in srgb, " + accent + " 72%, #0f172a)",
+          front1: "color-mix(in srgb, " + accent + " 58%, #ffffff)",
+          front2: accent,
+          tint: "color-mix(in srgb, " + accent + " 28%, rgba(255,255,255,0.06))"
+        };
+      }
+      return FOLDER_COLORS[1]; // 默认苹果晴空蓝
+    }
+
+    function buildMacFolderSvg(pal, isOpen) {
+      var uid = "agyf" + (++folderGradUid);
+      if (isOpen) {
+        return (
+          '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+          "<defs>" +
+          '<linearGradient id="' + uid + 'b" x1="2" y1="3" x2="22" y2="18" gradientUnits="userSpaceOnUse">' +
+          '<stop offset="0%" stop-color="' + pal.back + '"/>' +
+          '<stop offset="100%" stop-color="' + pal.front2 + '"/>' +
+          "</linearGradient>" +
+          '<linearGradient id="' + uid + 'f" x1="2" y1="9" x2="21" y2="21" gradientUnits="userSpaceOnUse">' +
+          '<stop offset="0%" stop-color="' + pal.front1 + '"/>' +
+          '<stop offset="100%" stop-color="' + pal.front2 + '"/>' +
+          "</linearGradient>" +
+          "</defs>" +
+          '<path d="M2.5 6.2C2.5 4.98 3.48 4 4.7 4H9.1C9.7 4 10.26 4.26 10.65 4.72L11.7 5.95C11.98 6.28 12.4 6.46 12.84 6.46H19.3C20.52 6.46 21.5 7.44 21.5 8.66V17.4C21.5 18.62 20.52 19.6 19.3 19.6H4.7C3.48 19.6 2.5 18.62 2.5 17.4V6.2Z" fill="url(#' + uid + 'b)"/>' +
+          '<rect x="5" y="7.8" width="14" height="3.2" rx="1.4" fill="rgba(255,255,255,0.72)"/>' +
+          '<path d="M1.9 11.4C1.72 10.35 2.52 9.4 3.59 9.4H20.41C21.48 9.4 22.28 10.35 22.1 11.4L20.9 18.15C20.75 18.99 20.02 19.6 19.16 19.6H4.84C3.98 19.6 3.25 18.99 3.1 18.15L1.9 11.4Z" fill="url(#' + uid + 'f)"/>' +
+          '<path d="M3.7 10.1H20.3" stroke="rgba(255,255,255,0.68)" stroke-width="1" stroke-linecap="round"/>' +
+          "</svg>"
+        );
+      }
+      return (
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        "<defs>" +
+        '<linearGradient id="' + uid + 'b" x1="2" y1="3" x2="22" y2="16" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="' + pal.back + '"/>' +
+        '<stop offset="100%" stop-color="' + pal.front2 + '"/>' +
+        "</linearGradient>" +
+        '<linearGradient id="' + uid + 'f" x1="2" y1="7" x2="22" y2="21" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="' + pal.front1 + '"/>' +
+        '<stop offset="100%" stop-color="' + pal.front2 + '"/>' +
+        "</linearGradient>" +
+        "</defs>" +
+        '<path d="M2.5 6.2C2.5 4.98 3.48 4 4.7 4H9.1C9.7 4 10.26 4.26 10.65 4.72L11.7 5.95C11.98 6.28 12.4 6.46 12.84 6.46H19.3C20.52 6.46 21.5 7.44 21.5 8.66V17.6C21.5 18.82 20.52 19.8 19.3 19.8H4.7C3.48 19.8 2.5 18.82 2.5 17.6V6.2Z" fill="url(#' + uid + 'b)"/>' +
+        '<rect x="2.5" y="7.6" width="19" height="12.2" rx="2.6" fill="url(#' + uid + 'f)"/>' +
+        '<path d="M4.6 8.35H19.4" stroke="rgba(255,255,255,0.68)" stroke-width="1" stroke-linecap="round"/>' +
+        "</svg>"
+      );
+    }
+
+    function closeFolderPicker() {
+      var picker = document.getElementById(FOLDER_PICKER_ID);
+      if (picker) picker.classList.remove("is-open");
+      activePickerProject = "";
+    }
+
+    function setProjectFolderCustom(projectName, patch) {
+      if (!projectName) return;
+      if (!state.config.folderIcons || typeof state.config.folderIcons !== "object") {
+        state.config.folderIcons = {};
+      }
+      if (!patch) {
+        delete state.config.folderIcons[projectName];
+      } else {
+        var cur = state.config.folderIcons[projectName] || { color: "auto", emoji: "" };
+        state.config.folderIcons[projectName] = Object.assign({}, cur, patch);
+      }
+      syncProjectFolderIcons();
+      persistConfigNow();
+    }
+
+    function openFolderPicker(projectName, anchorEl) {
+      var picker = document.getElementById(FOLDER_PICKER_ID);
+      if (!picker) {
+        picker = document.createElement("div");
+        picker.id = FOLDER_PICKER_ID;
+        picker.setAttribute("data-ag-localization-skip", "true");
+        picker.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        picker.addEventListener("click", function (e) { e.stopPropagation(); });
+        document.body.appendChild(picker);
+      }
+      activePickerProject = projectName;
+      var cur = (state.config.folderIcons && state.config.folderIcons[projectName]) || { color: "auto", emoji: "" };
+
+      picker.innerHTML = "";
+      var head = document.createElement("div");
+      head.className = "agy-fp-head";
+      var title = document.createElement("div");
+      title.className = "agy-fp-title";
+      title.textContent = "自定义图标 · " + projectName;
+      var resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "agy-fp-reset";
+      resetBtn.textContent = "恢复默认";
+      resetBtn.addEventListener("click", function () {
+        setProjectFolderCustom(projectName, null);
+        closeFolderPicker();
+      });
+      head.appendChild(title);
+      head.appendChild(resetBtn);
+      picker.appendChild(head);
+
+      var colorLbl = document.createElement("div");
+      colorLbl.className = "agy-fp-label";
+      colorLbl.textContent = "液态玻璃配色";
+      picker.appendChild(colorLbl);
+
+      var colorRow = document.createElement("div");
+      colorRow.className = "agy-fp-colors";
+      FOLDER_COLORS.forEach(function (fc) {
+        var dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "agy-fp-color" + ((cur.color || "auto") === fc.id ? " is-selected" : "");
+        dot.title = fc.name;
+        if (fc.id === "auto") {
+          dot.style.background = "conic-gradient(from 0deg, #38bdf8, #a78bfa, #f472b6, #fbbf24, #38bdf8)";
+        } else {
+          dot.style.background = "linear-gradient(135deg, " + fc.front1 + ", " + fc.front2 + ")";
+        }
+        dot.addEventListener("click", function () {
+          setProjectFolderCustom(projectName, { color: fc.id });
+          openFolderPicker(projectName, anchorEl);
+        });
+        colorRow.appendChild(dot);
+      });
+      picker.appendChild(colorRow);
+
+      var emojiLbl = document.createElement("div");
+      emojiLbl.className = "agy-fp-label";
+      emojiLbl.textContent = "专属图标（首项为 macOS 立体文件夹）";
+      picker.appendChild(emojiLbl);
+
+      var emojiGrid = document.createElement("div");
+      emojiGrid.className = "agy-fp-emojis";
+      FOLDER_EMOJIS.forEach(function (em) {
+        var cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "agy-fp-emoji" + ((cur.emoji || "") === em ? " is-selected" : "");
+        cell.title = em ? ("设为 " + em) : "macOS 立体文件夹";
+        cell.textContent = em || "📁";
+        cell.addEventListener("click", function () {
+          setProjectFolderCustom(projectName, { emoji: em });
+          openFolderPicker(projectName, anchorEl);
+        });
+        emojiGrid.appendChild(cell);
+      });
+      picker.appendChild(emojiGrid);
+
+      var tip = document.createElement("div");
+      tip.className = "agy-fp-tip";
+      tip.textContent = "提示：右键任意项目文件夹图标即可随时换装";
+      picker.appendChild(tip);
+
+      picker.classList.add("is-open");
+      var rect = anchorEl.getBoundingClientRect();
+      var left = Math.min(window.innerWidth - 280, Math.max(12, rect.right + 10));
+      var top = Math.min(window.innerHeight - 310, Math.max(12, rect.top - 12));
+      picker.style.left = left + "px";
+      picker.style.top = top + "px";
+    }
+
+    function syncProjectFolderIcons() {
+      if (destroyed) return;
+      var headers = document.querySelectorAll('[data-testid="project-header"]');
+      if (!headers || !headers.length) return;
+      var themeAccent = (document.documentElement.style.getPropertyValue("--agy-wp-accent") || "").trim();
+
+      for (var i = 0; i < headers.length; i++) {
+        var h = headers[i];
+        var rawName = "";
+        // 提取项目名称（排除我们自己的图标文本）
+        var clonedText = (h.textContent || "").trim();
+        var existingIcon = h.querySelector(".agy-folder-icon");
+        if (existingIcon) {
+          var iconTxt = (existingIcon.textContent || "").trim();
+          if (iconTxt && clonedText.indexOf(iconTxt) === 0) {
+            clonedText = clonedText.slice(iconTxt.length).trim();
+          }
+        }
+        rawName = clonedText || ("Project-" + i);
+
+        var nativeSvg = h.querySelector("svg:not(.agy-folder-svg)");
+        if (!nativeSvg || !nativeSvg.parentElement) continue;
+        var host = nativeSvg.parentElement;
+
+        if (nativeSvg.style.display !== "none") {
+          nativeSvg.style.display = "none";
+          nativeSvg.setAttribute("data-agy-hidden-folder-svg", "true");
+        }
+
+        var isOpen =
+          h.getAttribute("aria-expanded") === "true" ||
+          Boolean(h.querySelector('[aria-expanded="true"]'));
+        var custom = (state.config.folderIcons && state.config.folderIcons[rawName]) || { color: "auto", emoji: "" };
+        var key = rawName + "|" + (isOpen ? "1" : "0") + "|" + (custom.color || "auto") + "|" + (custom.emoji || "") + "|" + themeAccent + "|" + (isActiveWallpaper() ? "1" : "0");
+
+        if (!existingIcon || existingIcon.parentElement !== host) {
+          if (existingIcon && existingIcon.parentElement) existingIcon.parentElement.removeChild(existingIcon);
+          existingIcon = document.createElement("span");
+          existingIcon.className = "agy-folder-icon";
+          existingIcon.setAttribute("data-ag-localization-skip", "true");
+          existingIcon.title = "右键自定义文件夹图标与颜色";
+          (function (elRef) {
+            elRef.addEventListener("contextmenu", function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var pName = elRef.getAttribute("data-agy-project-name") || "";
+              if (pName) openFolderPicker(pName, elRef);
+            });
+            elRef.addEventListener("click", function (e) {
+              if (e.shiftKey || e.altKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                var pName = elRef.getAttribute("data-agy-project-name") || "";
+                if (pName) openFolderPicker(pName, elRef);
+              }
+            });
+          })(existingIcon);
+          host.insertBefore(existingIcon, nativeSvg);
+        }
+
+        existingIcon.setAttribute("data-agy-project-name", rawName);
+        if (existingIcon.getAttribute("data-agy-folder-key") === key) continue;
+        existingIcon.setAttribute("data-agy-folder-key", key);
+
+        var pal = resolveFolderPalette(custom.color || "auto");
+        if (custom.emoji) {
+          existingIcon.innerHTML =
+            '<span class="agy-folder-emoji-pill" style="background-color:' + pal.tint + ';">' + custom.emoji + "</span>";
+        } else {
+          existingIcon.innerHTML = buildMacFolderSvg(pal, isOpen);
+          var innerSvg = existingIcon.querySelector("svg");
+          if (innerSvg) innerSvg.classList.add("agy-folder-svg");
+        }
+      }
+    }
+
+    function scheduleFolderSync() {
+      if (destroyed || folderSyncScheduled) return;
+      folderSyncScheduled = true;
+      window.requestAnimationFrame(function () {
+        folderSyncScheduled = false;
+        syncProjectFolderIcons();
+      });
+    }
+
+    function attachFolderObserver() {
+      if (destroyed || typeof MutationObserver !== "function") return;
+      var root =
+        document.querySelector('[data-testid="conversation-list-sidebar"]') ||
+        document.querySelector('[role="navigation"].bg-sidebar');
+      if (!root || root === folderObservedRoot) return;
+      if (folderObserver) {
+        try { folderObserver.disconnect(); } catch (_) {}
+      }
+      folderObservedRoot = root;
+      folderObserver = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var t = muts[i].target;
+          if (t && t.closest && t.closest(".agy-folder-icon")) continue;
+          scheduleFolderSync();
+          return;
+        }
+      });
+      folderObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+    }
+
     function onDocClick(e) {
+      setTimeout(mountSliderInlineDots, 80);
+      var fPicker = document.getElementById(FOLDER_PICKER_ID);
+      if (fPicker && fPicker.classList.contains("is-open") && !fPicker.contains(e.target)) {
+        closeFolderPicker();
+      }
       if (!state.panelOpen) return;
       var panel = document.getElementById(PANEL_ID);
       var wrap = document.getElementById(BTN_WRAP_ID);
@@ -2352,8 +3250,9 @@
     }
 
     function onDocKeyDown(e) {
-      if (e && e.key === "Escape" && state.panelOpen) {
-        setPanelOpen(false);
+      if (e && e.key === "Escape") {
+        closeFolderPicker();
+        if (state.panelOpen) setPanelOpen(false);
       }
     }
 
@@ -2375,6 +3274,10 @@
       ensureStyleAndBackdrop();
       ensurePanel();
       mountTopbarButton();
+      attachFolderObserver();
+      syncProjectFolderIcons();
+      syncSliderThemeAttr();
+      mountSliderInlineDots();
 
       if (typeof MutationObserver === "function") {
         themeClassObserver = new MutationObserver(function () {
@@ -2408,6 +3311,9 @@
         if (isActiveWallpaper()) {
           syncPanelPlatesGeometry();
         }
+        attachFolderObserver();
+        syncProjectFolderIcons();
+        mountSliderInlineDots();
       }, 900);
 
       void refreshFromStorage();
@@ -2424,15 +3330,28 @@
         if (panelAlphaRaf !== null) { window.cancelAnimationFrame(panelAlphaRaf); panelAlphaRaf = null; }
         if (themeClassObserver) { themeClassObserver.disconnect(); themeClassObserver = null; }
         if (plateResizeObserver) { plateResizeObserver.disconnect(); plateResizeObserver = null; }
+        if (folderObserver) { folderObserver.disconnect(); folderObserver = null; }
+        folderObservedRoot = null;
+        document.querySelectorAll(".agy-folder-icon").forEach(function (el) {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        });
+        document.querySelectorAll('[data-agy-hidden-folder-svg="true"]').forEach(function (svg) {
+          svg.style.display = "";
+          svg.removeAttribute("data-agy-hidden-folder-svg");
+        });
         document.removeEventListener("click", onDocClick);
         document.removeEventListener("keydown", onDocKeyDown);
         window.removeEventListener("resize", onWinResize);
-        [BTN_WRAP_ID, PANEL_ID, BACKDROP_ID, STYLE_ID, "agy-wallpaper-file-input"].forEach(function (id) {
+        [BTN_WRAP_ID, PANEL_ID, FOLDER_PICKER_ID, BACKDROP_ID, STYLE_ID, "agy-wallpaper-file-input"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el && el.parentNode) el.parentNode.removeChild(el);
         });
+        document.querySelectorAll(".agy-slider-dots").forEach(function (el) {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        });
         document.documentElement.removeAttribute("data-agy-wallpaper-active");
         document.documentElement.removeAttribute("data-agy-composer-glow");
+        document.documentElement.removeAttribute("data-agy-slider-theme");
         if (window.__agyWallpaperInstance === instance) {
           delete window.__agyWallpaperInstance;
         }
