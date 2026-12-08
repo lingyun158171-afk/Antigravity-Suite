@@ -1521,12 +1521,42 @@
         "  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }",
         "}",
         "@keyframes agyComposerStreamPulse {",
-        "  0%, 100% { box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34), 0 0 18px color-mix(in srgb, var(--agy-wp-accent) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.34); }",
-        "  50% { box-shadow: 0 14px 40px rgba(0, 0, 0, 0.38), 0 0 32px color-mix(in srgb, var(--agy-wp-accent) 62%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.56); }",
+        "  0%, 100% { opacity: 0.18; }",
+        "  50% { opacity: 0.95; }",
         "}",
-        "html[data-agy-wallpaper-active='true'][data-agy-streaming='true'] .surface-composer {",
-        "  border-color: color-mix(in srgb, var(--agy-wp-accent) 68%, rgba(255, 255, 255, 0.42)) !important;",
-        "  animation: agyComposerStreamPulse 2.1s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;",
+        "@keyframes agyComposerStreamSweep {",
+        "  0% { background-position: 180% 0; }",
+        "  100% { background-position: -80% 0; }",
+        "}",
+        "html[data-agy-streaming='true'] .surface-composer-card {",
+        "  position: relative;",
+        "}",
+        "html[data-agy-streaming='true'] .surface-composer-card::before {",
+        "  content: '';",
+        "  position: absolute;",
+        "  inset: -2px;",
+        "  border-radius: inherit;",
+        "  border: 1.5px solid var(--agy-wp-accent, #818cf8);",
+        "  box-shadow: 0 0 26px var(--agy-wp-accent-glow, rgba(129, 140, 248, 0.65)), inset 0 0 14px var(--agy-wp-accent-soft, rgba(129, 140, 248, 0.30));",
+        "  pointer-events: none;",
+        "  z-index: 3;",
+        "  will-change: opacity;",
+        "  animation: agyComposerStreamPulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;",
+        "}",
+        "html[data-agy-streaming='true'] .surface-composer-card::after {",
+        "  content: '';",
+        "  position: absolute;",
+        "  top: 0;",
+        "  left: 12px;",
+        "  right: 12px;",
+        "  height: 2px;",
+        "  border-radius: 999px;",
+        "  background: linear-gradient(90deg, transparent 0%, var(--agy-wp-accent, #60a5fa) 32%, rgba(255, 255, 255, 0.95) 50%, var(--agy-wp-accent, #c084fc) 68%, transparent 100%);",
+        "  background-size: 220% 100%;",
+        "  box-shadow: 0 0 12px var(--agy-wp-accent-glow, rgba(129, 140, 248, 0.72));",
+        "  pointer-events: none;",
+        "  z-index: 4;",
+        "  animation: agyComposerStreamSweep 1.9s linear infinite;",
         "}",
         "html[data-agy-wallpaper-active='true'] .agy-user-bubble,",
         "html[data-agy-wallpaper-active='true'] [data-testid='user-message-bubble'] {",
@@ -2943,7 +2973,7 @@
       pill.id = "agy-zen-exit-pill";
       pill.type = "button";
       pill.setAttribute("data-ag-localization-skip", "true");
-      pill.textContent = "🧘 专注模式 · Alt+Z 退出";
+      pill.textContent = "🧘 专注模式 · Alt+X 退出";
       pill.addEventListener("click", function () { setZenMode(false); });
       document.body.appendChild(pill);
       return pill;
@@ -2957,7 +2987,7 @@
         document.documentElement.setAttribute("data-agy-zen-mode", "true");
         if (host) host.classList.add("agy-zen-hidden-sidebar");
         if (state.panelOpen) setPanelOpen(false);
-        showWpToast("🧘 已进入专注模式（按 Alt+Z 随时退出）");
+        showWpToast("🧘 已进入专注模式（按 Alt+X 随时退出）");
       } else {
         document.documentElement.removeAttribute("data-agy-zen-mode");
         document.querySelectorAll(".agy-zen-hidden-sidebar").forEach(function (el) {
@@ -4131,7 +4161,7 @@
         zenHead.className = "agy-aslider-head";
         zenHead.innerHTML =
           '<span class="agy-aslider-label">🧘 沉浸专注模式</span>' +
-          '<span class="agy-aslider-val">快捷键 Alt+Z</span>';
+          '<span class="agy-aslider-val">快捷键 Alt+X</span>';
         cZen.appendChild(zenHead);
         var zenBtn = document.createElement("button");
         zenBtn.type = "button";
@@ -4725,7 +4755,7 @@
 
     function onDocKeyDown(e) {
       if (!e) return;
-      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "z" || e.key === "Z")) {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "x" || e.key === "X")) {
         e.preventDefault();
         setZenMode(!state.zenMode);
         return;
