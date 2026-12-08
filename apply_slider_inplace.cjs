@@ -58,7 +58,8 @@ function buildWallpaperPreloadSnippet(wallpaperCode) {
     "        pickImage: () => electron_1.ipcRenderer.invoke('agy-wallpaper:pick-image'),",
     "        importData: (payload) => electron_1.ipcRenderer.invoke('agy-wallpaper:import-data', payload),",
     "        deleteImage: (file) => electron_1.ipcRenderer.invoke('agy-wallpaper:delete-image', file),",
-    "        openFolder: () => electron_1.ipcRenderer.invoke('agy-wallpaper:open-folder')",
+    "        openFolder: () => electron_1.ipcRenderer.invoke('agy-wallpaper:open-folder'),",
+    "        notifyBootReady: () => electron_1.ipcRenderer.invoke('agy-wallpaper:boot-ui-ready')",
     "      });",
     "    } catch (_) {}",
     "  }",
@@ -137,12 +138,7 @@ function main() {
   const clientCode = fs.readFileSync(CLIENT_JS, "utf8");
   const hasWallpaperFiles = fs.existsSync(WALLPAPER_JS) && fs.existsSync(WALLPAPER_MAIN_IPC);
   const wallpaperCode = hasWallpaperFiles ? fs.readFileSync(WALLPAPER_JS, "utf8") : "";
-  const wallpaperDir = path.join(SUITE_DIR, "wallpapers");
-  const wallpaperIpcCode = hasWallpaperFiles
-    ? fs
-        .readFileSync(WALLPAPER_MAIN_IPC, "utf8")
-        .replace('"__AGY_SUITE_WALLPAPER_DIR__"', JSON.stringify(wallpaperDir))
-    : "";
+  const wallpaperIpcCode = hasWallpaperFiles ? fs.readFileSync(WALLPAPER_MAIN_IPC, "utf8") : "";
   const hasModelBadge = fs.existsSync(MODEL_BADGE_JS);
   const modelBadgeCode = hasModelBadge ? fs.readFileSync(MODEL_BADGE_JS, "utf8") : "";
 
@@ -196,6 +192,32 @@ function main() {
     );
     if (patchedLs !== origLs) {
       replacements.set("dist/languageServer.js", Buffer.from(patchedLs, "utf8"));
+    }
+  }
+
+  // 4. Patch dist/loadingOverlay.js (replace official dark A boot screen with Apple silk hello splash & sync dismissal with full UI ready)
+  if (hasWallpaperFiles && distFiles["loadingOverlay.js"] && distFiles["loadingOverlay.js"].offset !== undefined) {
+    const loEntry = distFiles["loadingOverlay.js"];
+    const origLo = payload
+      .subarray(Number(loEntry.offset), Number(loEntry.offset) + loEntry.size)
+      .toString("utf8");
+    const hookSnippet =
+      "    try { const _agySplash = typeof globalThis.__agyBuildBootSplashHtml === 'function' && globalThis.__agyBuildBootSplashHtml(controls.style, controls.markup); if (_agySplash) return _agySplash; } catch (_) {}\n";
+    let patchedLo = origLo;
+    if (!patchedLo.includes("__agyBuildBootSplashHtml")) {
+      patchedLo = patchedLo.replace(
+        /(function getLoadingHtml\([\s\S]*?const controls =[\s\S]*?;\s*\r?\n)(\s*return `)/,
+        `$1${hookSnippet}$2`
+      );
+    }
+    if (!patchedLo.includes("__agyRegisterBootOverlay")) {
+      patchedLo = patchedLo.replace(
+        /hubContents\?\.once\('did-finish-load',\s*cleanupOverlay\);/,
+        "if (typeof globalThis.__agyRegisterBootOverlay === 'function') { globalThis.__agyRegisterBootOverlay(cleanupOverlay, hubContents, view); } else { hubContents?.once('did-finish-load', cleanupOverlay); }"
+      );
+    }
+    if (patchedLo !== origLo) {
+      replacements.set("dist/loadingOverlay.js", Buffer.from(patchedLo, "utf8"));
     }
   }
 

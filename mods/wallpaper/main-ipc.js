@@ -11,17 +11,14 @@
     const { ipcMain, dialog, shell, BrowserWindow } = electron || {};
     if (!ipcMain || typeof ipcMain.handle !== "function") return;
 
-    const DEFAULT_WALLPAPER_DIR = path.join(
+    const WALLPAPER_DIR = path.join(
       os.homedir(),
       ".gemini",
       "antigravity",
+      "scratch",
+      "agy-suite",
       "wallpapers"
     );
-    const INJECTED_WALLPAPER_DIR = "__AGY_SUITE_WALLPAPER_DIR__";
-    const WALLPAPER_DIR =
-      INJECTED_WALLPAPER_DIR && INJECTED_WALLPAPER_DIR !== "__AGY_SUITE_" + "WALLPAPER_DIR__"
-        ? INJECTED_WALLPAPER_DIR
-        : DEFAULT_WALLPAPER_DIR;
     const CONFIG_PATH = path.join(WALLPAPER_DIR, "config.json");
     const MIME_MAP = {
       ".png": "image/png",
@@ -279,6 +276,259 @@
         return { ok: false, error: String(err && err.message ? err.message : err) };
       }
     });
+
+    /* 原生首屏 hello 生命周期接管：完整写完 hello 且等主界面 100% 渲染就绪后再移除，彻底消除中途截断与 3 秒空白期！ */
+    const activeBootOverlays = new Set();
+    let bootUiAlreadyReady = false;
+
+    function dismissOverlayEntry(entry) {
+      if (!entry || entry.done) return;
+      entry.done = true;
+      if (entry.fallbackTimer) { clearTimeout(entry.fallbackTimer); entry.fallbackTimer = null; }
+      if (entry.minTimer) { clearTimeout(entry.minTimer); entry.minTimer = null; }
+      activeBootOverlays.delete(entry);
+      const wc = entry.view && entry.view.webContents;
+      if (wc && !wc.isDestroyed() && typeof wc.insertCSS === "function") {
+        try {
+          void wc.insertCSS(
+            "html,body{background:transparent!important;}" +
+            ".stage{opacity:0!important;transform:scale(1.06)!important;transition:opacity 0.48s cubic-bezier(0.22,1,0.36,1),transform 0.52s cubic-bezier(0.22,1,0.36,1)!important;}"
+          );
+          setTimeout(() => {
+            try { entry.cleanup(); } catch (_) {}
+          }, 520);
+          return;
+        } catch (_) {}
+      }
+      try { entry.cleanup(); } catch (_) {}
+    }
+
+    globalThis.__agyRegisterBootOverlay = function (cleanupOverlay, hubContents, view) {
+      try {
+        const cfg = readConfig() || {};
+        if (cfg.launchSplash === false) {
+          hubContents?.once("did-finish-load", cleanupOverlay);
+          return;
+        }
+        try {
+          if (view && typeof view.setBackgroundColor === "function") {
+            view.setBackgroundColor("#00000000");
+          }
+        } catch (_) {}
+        const entry = {
+          cleanup: cleanupOverlay,
+          view: view || null,
+          startedAt: Date.now(),
+          done: false,
+          minTimer: null,
+          fallbackTimer: null
+        };
+        activeBootOverlays.add(entry);
+        // 安全兜底（最长 9 秒必放行，绝不卡死窗口）
+        entry.fallbackTimer = setTimeout(() => dismissOverlayEntry(entry), 9000);
+        if (bootUiAlreadyReady) {
+          entry.minTimer = setTimeout(() => dismissOverlayEntry(entry), 1550);
+        }
+      } catch (_) {
+        try { hubContents?.once("did-finish-load", cleanupOverlay); } catch (__) {}
+      }
+    };
+
+    registerHandler("agy-wallpaper:boot-ui-ready", async () => {
+      bootUiAlreadyReady = true;
+      const now = Date.now();
+      for (const entry of Array.from(activeBootOverlays)) {
+        const elapsed = now - entry.startedAt;
+        const waitMs = Math.max(0, 1550 - elapsed);
+        if (waitMs === 0) {
+          dismissOverlayEntry(entry);
+        } else if (!entry.minTimer) {
+          entry.minTimer = setTimeout(() => dismissOverlayEntry(entry), waitMs);
+        }
+      }
+      return { ok: true };
+    });
+
+    /* 原生首屏启动动画生成器（直接替换 dist/loadingOverlay.js 黑底 A，0ms 额外开机耗时！） */
+    const BOOT_SILK_THEMES = {
+      monterey: {
+        base: "#3b0266",
+        waves: [
+          [12, 92, 68, 48, -20, "#2b00dc"],
+          [82, 95, 64, 46, 15, "#c800e8"],
+          [14, 46, 56, 38, 25, "#9d00a8"],
+          [86, 46, 62, 42, -18, "#cc4b94"],
+          [52, 16, 54, 48, 12, "#7c7682"],
+          [6, 8, 46, 36, -12, "#4a063e"]
+        ]
+      },
+      sonoma: {
+        base: "#062868",
+        waves: [
+          [14, 92, 68, 48, -18, "#0048e8"],
+          [84, 88, 62, 46, 16, "#0288d1"],
+          [82, 24, 60, 42, -18, "#26d0ce"],
+          [48, 16, 52, 44, 12, "#8db4d4"],
+          [16, 28, 52, 38, 22, "#1256c4"]
+        ]
+      },
+      ventura: {
+        base: "#2b1250",
+        waves: [
+          [10, 90, 66, 48, -20, "#1d36cc"],
+          [84, 20, 64, 48, -14, "#ff7a29"],
+          [78, 78, 62, 44, 18, "#e03e7c"],
+          [44, 42, 52, 40, 14, "#f59e56"],
+          [18, 18, 48, 38, 20, "#6d1d8f"]
+        ]
+      },
+      tahoe: {
+        base: "#051a36",
+        waves: [
+          [12, 88, 66, 46, -18, "#0c6ee8"],
+          [84, 24, 62, 46, -16, "#2dd4bf"],
+          [80, 88, 62, 44, 18, "#7c3aed"],
+          [46, 16, 52, 42, 10, "#7ec8e3"],
+          [18, 26, 52, 38, 22, "#0d9488"]
+        ]
+      },
+      imac_rose: {
+        base: "#6b1244",
+        waves: [
+          [14, 90, 66, 46, -18, "#d81b60"],
+          [84, 22, 64, 46, -14, "#ff758f"],
+          [82, 88, 60, 44, 16, "#a83cd4"],
+          [48, 16, 52, 44, 12, "#f4c2c2"],
+          [16, 28, 50, 38, 22, "#b8255f"]
+        ]
+      },
+      titanium: {
+        base: "#0c101a",
+        waves: [
+          [14, 90, 66, 46, -18, "#1d3b78"],
+          [84, 20, 62, 46, -14, "#94a3b8"],
+          [80, 88, 60, 44, 16, "#33528a"],
+          [46, 18, 52, 44, 12, "#cbd5e1"],
+          [18, 24, 52, 38, 22, "#1e293b"]
+        ]
+      }
+    };
+
+    function escapeHtmlBoot(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    globalThis.__agyBuildBootSplashHtml = function (controlsStyle, controlsMarkup) {
+      try {
+        const cfg = readConfig() || {};
+        if (cfg.launchSplash === false) return null;
+        const keys = Object.keys(BOOT_SILK_THEMES);
+        let tid = typeof cfg.splashTheme === "string" ? cfg.splashTheme : "monterey";
+        if (tid === "random") tid = keys[Math.floor(Math.random() * keys.length)];
+        const theme = BOOT_SILK_THEMES[tid] || BOOT_SILK_THEMES.monterey;
+        const customRaw = typeof cfg.splashText === "string" ? cfg.splashText.trim().slice(0, 32) : "";
+        const useHello = !customRaw || customRaw.toLowerCase() === "hello";
+        const wavesHtml = theme.waves
+          .map(
+            (w) =>
+              `<div class="w" style="left:${w[0]}%;top:${w[1]}%;width:${w[2] * 2}vw;height:${w[3] * 2}vh;background:${w[5]};transform:translate(-50%,-50%) rotate(${w[4]}deg)"></div>`
+          )
+          .join("");
+        const helloD =
+          "M 42 152 C 74 114, 116 56, 108 32 C 102 18, 86 24, 78 52 L 56 158 " +
+          "C 66 122, 98 98, 120 100 C 136 102, 130 132, 122 150 C 118 160, 132 164, 152 146 " +
+          "C 172 128, 204 112, 200 100 C 194 88, 168 96, 160 124 C 152 150, 174 166, 204 150 " +
+          "C 234 134, 276 62, 268 32 C 262 16, 246 24, 238 54 L 216 146 C 212 162, 228 166, 250 150 " +
+          "C 280 128, 326 62, 318 32 C 312 16, 296 24, 288 54 L 266 146 C 262 162, 280 166, 306 148 " +
+          "C 326 134, 344 102, 376 100 C 406 98, 418 124, 404 148 C 390 168, 356 164, 348 142 " +
+          "C 340 120, 362 98, 392 104 C 414 108, 434 116, 456 104";
+        const centerMarkup = useHello
+          ? `<svg class="hello-svg" viewBox="0 0 500 200"><path class="hello-path" d="${helloD}"/></svg>`
+          : `<div class="custom-txt">${escapeHtmlBoot(customRaw)}</div>`;
+        return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -webkit-app-region: drag; -webkit-user-select: none;
+  }
+  .stage {
+    position: fixed; inset: 0; overflow: hidden;
+    background: ${theme.base};
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    will-change: opacity, transform;
+  }
+  .silk {
+    position: fixed; inset: -14%; filter: blur(105px); pointer-events: none;
+    animation: silkDrift 6s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .w { position: absolute; border-radius: 50%; }
+  .center {
+    position: relative; z-index: 2; display: flex; flex-direction: column;
+    align-items: center; gap: 18px; max-width: 86vw; pointer-events: none;
+  }
+  .hello-svg {
+    width: min(480px, 72vw); height: auto; overflow: visible;
+    filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.24));
+  }
+  .hello-path {
+    fill: none; stroke: #ffffff; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1850; stroke-dashoffset: 1850;
+    animation: writeHello 1.25s cubic-bezier(0.32, 0.04, 0.22, 1) 0.08s forwards;
+  }
+  .custom-txt {
+    font-family: 'Segoe Script', 'Snell Roundhand', 'SF Pro Display', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    font-size: clamp(46px, 7.6vw, 96px); font-weight: 600; line-height: 1.2;
+    color: #ffffff; text-align: center; padding: 6px 20px;
+    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.24), 0 0 22px rgba(255, 255, 255, 0.35);
+    clip-path: inset(0 100% 0 0); opacity: 0.25; transform: scale(0.95);
+    animation: writeCustom 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.10s forwards;
+  }
+  .sub {
+    font-size: 11.5px; font-weight: 500; letter-spacing: 0.26em; padding: 5px 16px 5px 19px;
+    border-radius: 999px; color: rgba(255, 255, 255, 0.90);
+    background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.26);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 8px 24px rgba(0, 0, 0, 0.18);
+    opacity: 0; transform: translate3d(0, 8px, 0);
+    animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.78s forwards;
+  }
+  @keyframes silkDrift {
+    from { transform: translate3d(-1.8%, -1.2%, 0) scale(1.02); }
+    to { transform: translate3d(1.8%, 1.2%, 0) scale(1.06); }
+  }
+  @keyframes writeHello { to { stroke-dashoffset: 0; } }
+  @keyframes writeCustom { to { clip-path: inset(0 0% 0 0); opacity: 1; transform: scale(1); } }
+  @keyframes fadeUp { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+  .window-controls { z-index: 10; }${controlsStyle || ""}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="silk">${wavesHtml}</div>
+    ${controlsMarkup || ""}
+    <div class="center">
+      ${centerMarkup}
+      <div class="sub">ANTIGRAVITY · LIQUID GLASS</div>
+    </div>
+  </div>
+</body>
+</html>`;
+      } catch (_) {
+        return null;
+      }
+    };
   } catch (err) {
     try { console.error("[AgyWallpaper IPC] init error:", err); } catch (_) {}
   }

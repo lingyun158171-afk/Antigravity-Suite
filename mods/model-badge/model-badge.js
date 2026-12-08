@@ -240,6 +240,33 @@
         "  background: rgba(99, 102, 241, 0.10);",
         "  border-color: rgba(99, 102, 241, 0.24);",
         "}",
+        /* 控制中心大一统：模型头像光圈三种风格（aurora 默认 / wallpaper 跟随壁纸主色 / minimal 简约静默） */
+        "html[data-agy-badge-style='wallpaper'] .agy-mb-halo {",
+        "  background: radial-gradient(circle, var(--agy-wp-accent-glow, rgba(167,139,250,0.65)) 0%, var(--agy-wp-accent-soft, rgba(139,124,255,0.22)) 48%, rgba(0,0,0,0) 74%) !important;",
+        "}",
+        "html[data-agy-badge-style='wallpaper'] .agy-mb-ring-base {",
+        "  border-color: var(--agy-wp-accent, #a78bfa) !important;",
+        "  box-shadow: 0 0 12px var(--agy-wp-accent-glow, rgba(167,139,250,0.55)), inset 0 0 6px var(--agy-wp-accent-soft, rgba(167,139,250,0.35)) !important;",
+        "}",
+        "html[data-agy-badge-style='wallpaper'] .agy-mb-ring {",
+        "  background: conic-gradient(from 0deg, var(--agy-wp-accent, #a78bfa), rgba(255,255,255,0.88), var(--agy-wp-accent, #a78bfa)) !important;",
+        "}",
+        "html[data-agy-badge-style='wallpaper'] .agy-mb-effort {",
+        "  color: var(--agy-wp-accent, #ddd6fe) !important;",
+        "  background: color-mix(in srgb, var(--agy-wp-accent, #a78bfa) 16%, transparent) !important;",
+        "  border-color: color-mix(in srgb, var(--agy-wp-accent, #a78bfa) 34%, transparent) !important;",
+        "}",
+        "html[data-agy-badge-style='minimal'] .agy-mb-halo {",
+        "  opacity: 0 !important;",
+        "  animation: none !important;",
+        "}",
+        "html[data-agy-badge-style='minimal'] .agy-mb-ring {",
+        "  opacity: 0.28 !important;",
+        "}",
+        "html[data-agy-badge-style='minimal'] .agy-mb-ring-base {",
+        "  opacity: 0.35 !important;",
+        "  box-shadow: none !important;",
+        "}",
         ".agy-mb-status {",
         "  font-size: 12px;",
         "  font-weight: 500;",
@@ -568,6 +595,7 @@
       if (!responses || !responses.length) return;
 
       var isGlobalGenerating = Boolean(document.querySelector('[data-testid="input-cancel-button"]'));
+      var anyThinking = isGlobalGenerating;
       var fallbackLabel = getCurrentSelectorLabel();
 
       for (var i = 0; i < responses.length; i++) {
@@ -575,6 +603,7 @@
         var isLast = i === responses.length - 1;
         var hasSpinner = Boolean(el.querySelector('[data-testid="status-loading-spinner"]'));
         var isThinking = hasSpinner || (isLast && isGlobalGenerating);
+        if (isThinking) anyThinking = true;
 
         var cached = responseModelCache.get(el);
         var gm = cached && isValidModelId(cached.gm) ? cached.gm : findGeneratorModelForResponse(el);
@@ -617,6 +646,14 @@
           }
         }
         updateBadgeElement(badge, profile, isThinking);
+      }
+
+      if (anyThinking) {
+        if (document.documentElement.getAttribute("data-agy-streaming") !== "true") {
+          document.documentElement.setAttribute("data-agy-streaming", "true");
+        }
+      } else if (document.documentElement.hasAttribute("data-agy-streaming")) {
+        document.documentElement.removeAttribute("data-agy-streaming");
       }
     }
 
