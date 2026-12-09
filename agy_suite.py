@@ -641,7 +641,8 @@ def create_windows_shortcut(lnk_path: Path, target: str, arguments: str, icon: s
 
 def cmd_setup_shortcut(app_dir: Path, custom_lnk: str | None = None) -> int:
     exe = app_dir / "Antigravity.exe"
-    icon = f"{exe},0"
+    custom_ico = SUITE_DIR / "assets" / "antigravity-tahoe-A.ico"
+    icon = f"{custom_ico},0" if custom_ico.exists() else f"{exe},0"
     targets: list[Path] = []
     if custom_lnk:
         targets.append(Path(custom_lnk))

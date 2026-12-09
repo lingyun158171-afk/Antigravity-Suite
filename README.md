@@ -1,11 +1,19 @@
+<p align="center">
+  <img src="docs/assets/preview-v130-icon.png" alt="Antigravity Suite 专属太浩花体 A 图标" width="112" />
+</p>
+
 # Antigravity Suite（反重力四合一增强套件）
 
 > 专为 **Google Antigravity (Windows v2.34+ ~ v2.39+)** 打造的一站式增强套件：
-> **macOS Tahoe 悬浮液态玻璃（深/浅双模式全适配）+ Apple 原生丝绸 `hello` 柔光开屏 + 苹果控制中心三段工坊 + 四季推理滑条 + 模型头像与呼吸光圈 + 零冲突一键汉化 + 官方更新自动重装。**
+> **macOS Tahoe 悬浮液态玻璃（深/浅双模式全适配）+ Apple 原生丝绸 `hello` 柔光开屏 + 苹果控制中心三段工坊 + 四季推理滑条 + 模型头像与呼吸光圈 + 专属太浩极光花体图标 + 零冲突一键汉化 + 官方更新自动重装。**
 
 ---
 
 ## 效果预览
+
+| v1.3.0 苹果控制中心三段工坊（实时特效舞台 & 开屏预览） | Apple 原生丝绸 `hello` 柔光开屏（6 套丝绸主题 + 自定义文字） |
+| :---: | :---: |
+| ![v1.3.0 苹果控制中心三段工坊](docs/assets/preview-v130-control-center.jpg) | ![Apple 原生丝绸 hello 6 套主题](docs/assets/preview-v130-hello-themes.jpg) |
 
 | 内置「幻夜幽紫」毛玻璃预设 | 自定义本地 4K 壁纸（支持任意本地图片） |
 | :---: | :---: |
