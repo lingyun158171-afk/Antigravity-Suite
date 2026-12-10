@@ -5441,6 +5441,9 @@
     }
 
     function onWinResize() {
+      for (var gi = 0; gi < glowInstances.length; gi++) {
+        if (glowInstances[gi]) glowInstances[gi].rect = null;
+      }
       if (state.panelOpen) positionPanel();
       if (isActiveWallpaper()) {
         syncPanelPlatesGeometry();
