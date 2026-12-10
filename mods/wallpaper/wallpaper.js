@@ -218,6 +218,11 @@
       ctxBarMode: "slider", // "slider" | "wallpaper"
       composerSeasonFx: "follow", // "follow" | "spring" | "summer" | "autumn" | "winter" | "off"
       badgeStyle: "aurora", // "aurora" | "wallpaper" | "minimal"
+      sidebarGlowStyle: "off", // "off" | "wallpaper" | "classic"（新用户/更新默认关闭，可按需开启）
+      sidebarGlowOpacity: 28, // 10..60 (%) 柔光光晕强度
+      windowOpacity: 100, // 50..100 (%) 整窗透明度（默认 100% 不打扰新用户）
+      windowAlwaysOnTop: false, // 窗口置顶
+      windowBlurDim: false, // 失焦自动半透
       autoThemeWallpaper: false, // 深/浅模式自动记忆并切换各自壁纸
       darkWallpaper: null, // { mode, presetId, imageFile, imageName }
       lightWallpaper: null, // { mode, presetId, imageFile, imageName }
@@ -313,6 +318,13 @@
       if (["aurora", "wallpaper", "minimal"].indexOf(c.badgeStyle) < 0) {
         c.badgeStyle = "aurora";
       }
+      if (c.sidebarGlowStyle !== "off" && c.sidebarGlowStyle !== "wallpaper" && c.sidebarGlowStyle !== "classic") {
+        c.sidebarGlowStyle = "off";
+      }
+      c.sidebarGlowOpacity = clampNum(c.sidebarGlowOpacity, 10, 60, 28);
+      c.windowOpacity = clampNum(c.windowOpacity, 50, 100, 100);
+      c.windowAlwaysOnTop = Boolean(c.windowAlwaysOnTop);
+      c.windowBlurDim = Boolean(c.windowBlurDim);
       c.autoThemeWallpaper = Boolean(c.autoThemeWallpaper);
       function normThemeWp(v) {
         if (!v || typeof v !== "object") return null;
@@ -608,6 +620,8 @@
         "}",
         /* macOS Tahoe 悬浮独立液态玻璃侧边栏（四周呼吸边距 + 18px 圆角 + 壁纸主色微染，彻底融入壁纸） */
         "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar {",
+        "  position: relative !important;",
+        "  isolation: isolate !important;",
         "  margin: 8px 4px 8px 8px !important;",
         "  height: calc(100% - 16px) !important;",
         "  width: calc(100% - 12px) !important;",
@@ -617,6 +631,76 @@
         "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 14px 40px rgba(0, 0, 0, 0.28) !important;",
         "  overflow: hidden !important;",
         "}",
+        /* ── 侧边栏 / 壁纸工坊 / 设置面板 120fps 纯无边框柔光光晕（零矩形边界、零布局/零重绘纯 GPU 合成） ── */
+        "[role='navigation'].bg-sidebar {",
+        "  position: relative !important;",
+        "}",
+        "#" + PANEL_ID + " {",
+        "  isolation: isolate;",
+        "}",
+        "#" + PANEL_ID + " > :not(.agy-ambient-glow-orb) {",
+        "  position: relative;",
+        "  z-index: 1;",
+        "}",
+        "[role='dialog'].agy-glow-host,",
+        "[role='menu'].agy-glow-host,",
+        "[role='listbox'].agy-glow-host,",
+        ".surface-popover.agy-glow-host,",
+        "[data-base-ui-portal] .bg-popover.agy-glow-host {",
+        "  isolation: isolate;",
+        "}",
+        "[role='menu'].agy-glow-host > :not(.agy-ambient-glow-orb),",
+        "[role='listbox'].agy-glow-host > :not(.agy-ambient-glow-orb),",
+        ".surface-popover.agy-glow-host > :not(.agy-ambient-glow-orb),",
+        "[data-base-ui-portal] .bg-popover.agy-glow-host > :not(.agy-ambient-glow-orb) {",
+        "  position: relative;",
+        "  z-index: 1;",
+        "}",
+        ".agy-ambient-glow-orb {",
+        "  position: absolute;",
+        "  left: 0;",
+        "  top: 0;",
+        "  width: 260px;",
+        "  height: 260px;",
+        "  border-radius: 50%;",
+        "  pointer-events: none !important;",
+        "  z-index: 0;",
+        "  opacity: 0;",
+        "  will-change: transform, opacity;",
+        "  contain: strict;",
+        "  background: radial-gradient(circle, color-mix(in srgb, var(--agy-wp-accent, #7dd3fc) 52%, #ffffff) 0%, color-mix(in srgb, var(--agy-wp-accent, #7dd3fc) 44%, transparent) 30%, color-mix(in srgb, var(--agy-wp-accent, #7dd3fc) 16%, transparent) 54%, transparent 74%);",
+        "  transition: opacity 180ms ease;",
+        "}",
+        ".agy-ambient-glow-orb.is-on {",
+        "  opacity: var(--agy-glow-alpha, 0.28);",
+        "}",
+        "#" + PANEL_ID + " > .agy-ambient-glow-orb.is-on,",
+        "[role='dialog'] > .agy-ambient-glow-orb.is-on {",
+        "  opacity: var(--agy-glow-alpha, 0.28);",
+        "}",
+        "html[data-agy-sidebar-glow='classic'] .agy-ambient-glow-orb {",
+        "  background: radial-gradient(circle, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.40) 30%, rgba(255, 255, 255, 0.12) 54%, transparent 74%);",
+        "}",
+        "html[data-agy-sidebar-glow='classic'] .agy-ambient-glow-orb.is-on {",
+        "  opacity: calc(var(--agy-glow-alpha, 0.28) * 0.82);",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-ambient-glow-orb {",
+        "  background: radial-gradient(circle, color-mix(in srgb, var(--agy-wp-accent, #38bdf8) 46%, #ffffff) 0%, color-mix(in srgb, var(--agy-wp-accent, #38bdf8) 22%, transparent) 38%, transparent 74%);",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-ambient-glow-orb.is-on {",
+        "  opacity: min(0.85, calc(var(--agy-glow-alpha, 0.28) * 1.55));",
+        "}",
+        "html[data-agy-sidebar-glow='classic'] body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-ambient-glow-orb {",
+        "  background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.44) 38%, transparent 74%);",
+        "}",
+        "html[data-agy-sidebar-glow='classic'] body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-ambient-glow-orb.is-on {",
+        "  opacity: min(0.92, calc(var(--agy-glow-alpha, 0.28) * 1.9));",
+        "}",
+        "html[data-agy-sidebar-glow='off'] .agy-ambient-glow-orb,",
+        "html[data-agy-sidebar-dragging='true'] [role='navigation'].bg-sidebar > .agy-ambient-glow-orb {",
+        "  opacity: 0 !important;",
+        "  display: none !important;",
+        "}",
         "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='navigation'].bg-sidebar {",
         "  background: linear-gradient(165deg, rgba(255, 255, 255, 0.36) 0%, color-mix(in srgb, var(--agy-wp-accent) 6%, rgba(255, 255, 255, 0.48)) 100%) !important;",
         "  border-color: rgba(255, 255, 255, 0.86) !important;",
@@ -625,24 +709,81 @@
         "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar .bg-sidebar {",
         "  background-color: transparent !important;",
         "}",
-        /* 二级项目文件夹：平时无框通透透气，悬停浮现液态玻璃胶囊 */
+        /* 二级项目文件夹：开启柔光光晕时无边框通透提亮；关闭光晕时恢复经典液态玻璃悬停胶囊 */
         "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar [data-testid='project-header'] {",
         "  margin: 2px 0 !important;",
-        "  border-radius: 11px !important;",
+        "  border-radius: 10px !important;",
         "  background-color: transparent !important;",
         "  background-image: none !important;",
         "  border: 1px solid transparent !important;",
         "  box-shadow: none !important;",
-        "  color: rgba(255, 255, 255, 0.90) !important;",
-        "  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.16s ease !important;",
+        "  color: rgba(255, 255, 255, 0.88) !important;",
+        "  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.14s ease !important;",
         "}",
-        "html[data-agy-wallpaper-active='true'] [role='navigation'].bg-sidebar [data-testid='project-header']:hover {",
+        "html[data-agy-wallpaper-active='true']:not([data-agy-sidebar-glow='off']) [role='navigation'].bg-sidebar [data-testid='project-header']:hover {",
+        "  background-color: transparent !important;",
+        "  background-image: none !important;",
+        "  border-color: transparent !important;",
+        "  box-shadow: none !important;",
+        "  color: #ffffff !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'][data-agy-sidebar-glow='off']:not([data-agy-sidebar-dragging='true']) [role='navigation'].bg-sidebar [data-testid='project-header']:hover {",
         "  background-color: rgba(255, 255, 255, 0.07) !important;",
         "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.02) 100%) !important;",
         "  border-color: rgba(255, 255, 255, 0.24) !important;",
         "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 4px 14px rgba(0, 0, 0, 0.22) !important;",
         "  color: #ffffff !important;",
-        "  transform: translate3d(0, -0.5px, 0) !important;",
+        "}",
+        /* ── 侧边栏项目丝滑拖拽排序（对齐 Windows 11 开始菜单：零延迟 1:1 自由 2D 跟手 + Fluent 顺滑让位 + 松手回弹归位） ── */
+        "html[data-agy-sidebar-dragging='true'] [role='navigation'].bg-sidebar [data-testid='project-header'] {",
+        "  transition: background-color 0.14s ease, border-color 0.14s ease !important;",
+        "}",
+        /* 隐藏原生仅限竖向且用 top 重排的卡顿浮层，避免与 120fps GPU 浮卡重影 */
+        "html[data-agy-sidebar-dragging='true'] .surface-opaque.pointer-events-none:has([data-testid='project-header']) {",
+        "  opacity: 0 !important;",
+        "  visibility: hidden !important;",
+        "}",
+        /* 隐藏原生虚线占位框，像 Win11 开始菜单一样留出干净的空位 */
+        "html[data-agy-sidebar-dragging='true'] [data-testid='conversation-list-sidebar'] .border-dashed {",
+        "  opacity: 0 !important;",
+        "}",
+        /* 给周围让位的虚拟列表行套上 Win11 Fluent 丝滑缓动曲线（不拖慢占位槽本身） */
+        "html[data-agy-sidebar-dragging='true'] [data-testid='conversation-list-sidebar'] > div > div:not(:has(.border-dashed)) {",
+        "  transition: transform 300ms cubic-bezier(0.2, 0.9, 0.2, 1) !important;",
+        "  will-change: transform;",
+        "}",
+        ".agy-drag-landing-hidden {",
+        "  opacity: 0 !important;",
+        "  transition: none !important;",
+        "}",
+        "#agy-drag-ghost {",
+        "  position: fixed;",
+        "  left: 0;",
+        "  top: 0;",
+        "  z-index: 2147483642;",
+        "  pointer-events: none !important;",
+        "  user-select: none !important;",
+        "  margin: 0 !important;",
+        "  border-radius: 12px !important;",
+        "  background: linear-gradient(155deg, color-mix(in srgb, var(--agy-wp-accent, #5ea8ff) 24%, rgba(30, 44, 68, 0.84)) 0%, color-mix(in srgb, var(--agy-wp-accent, #5ea8ff) 12%, rgba(16, 26, 44, 0.92)) 100%) !important;",
+        "  border: 1px solid color-mix(in srgb, var(--agy-wp-accent, #5ea8ff) 48%, rgba(255, 255, 255, 0.40)) !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.56), inset 0 -1px 0 rgba(255, 255, 255, 0.10), 0 20px 44px rgba(0, 0, 0, 0.42), 0 6px 16px rgba(0, 0, 0, 0.24), 0 0 24px var(--agy-wp-accent-glow, rgba(94, 168, 255, 0.26)) !important;",
+        "  backdrop-filter: blur(18px) saturate(165%);",
+        "  -webkit-backdrop-filter: blur(18px) saturate(165%);",
+        "  color: #ffffff !important;",
+        "  will-change: transform;",
+        "  transform-origin: center center;",
+        "  overflow: hidden;",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) #agy-drag-ghost {",
+        "  background: linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, color-mix(in srgb, var(--agy-wp-accent, #2563eb) 10%, rgba(244, 248, 255, 0.90)) 100%) !important;",
+        "  border-color: color-mix(in srgb, var(--agy-wp-accent, #2563eb) 38%, rgba(255, 255, 255, 0.96)) !important;",
+        "  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.98), 0 18px 38px rgba(15, 23, 42, 0.20), 0 4px 12px rgba(15, 23, 42, 0.10) !important;",
+        "  color: rgba(15, 23, 42, 0.94) !important;",
+        "}",
+        "#agy-drag-ghost.is-settling {",
+        "  transition: transform 230ms cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 230ms ease !important;",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.16) !important;",
         "}",
         /* 三级对话行：未选中清爽无框，悬停/当前选中亮起 iOS 26 液态玻璃胶囊 + 左侧光条 */
         "html[data-agy-wallpaper-active='true'] [data-testid^='conversation-row-'],",
@@ -665,8 +806,17 @@
         "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) :is([data-testid^='conversation-row-'], .agy-sidebar-row) .text-secondary-foreground {",
         "  color: rgba(15, 23, 42, 0.88) !important;",
         "}",
-        "html[data-agy-wallpaper-active='true'] [data-testid^='conversation-row-']:hover,",
-        "html[data-agy-wallpaper-active='true'] .agy-sidebar-row:hover {",
+        "html[data-agy-wallpaper-active='true']:not([data-agy-sidebar-glow='off']) [data-testid^='conversation-row-']:not([data-selected='true']):hover,",
+        "html[data-agy-wallpaper-active='true']:not([data-agy-sidebar-glow='off']) .agy-sidebar-row:not([data-selected='true']):hover {",
+        "  background-color: transparent !important;",
+        "  background-image: none !important;",
+        "  border-color: transparent !important;",
+        "  box-shadow: none !important;",
+        "  color: #ffffff !important;",
+        "  border-radius: 10px !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'][data-agy-sidebar-glow='off'] [data-testid^='conversation-row-']:not([data-selected='true']):hover,",
+        "html[data-agy-wallpaper-active='true'][data-agy-sidebar-glow='off'] .agy-sidebar-row:not([data-selected='true']):hover {",
         "  background-color: rgba(255, 255, 255, 0.07) !important;",
         "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.02) 100%) !important;",
         "  border-color: rgba(255, 255, 255, 0.24) !important;",
@@ -1722,9 +1872,18 @@
         "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-sidebar-row {",
         "  color: rgba(15, 23, 42, 0.88) !important;",
         "}",
-        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='navigation'].bg-sidebar [data-testid='project-header']:hover,",
-        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) [data-testid^='conversation-row-']:hover,",
-        "html[data-agy-wallpaper-active='true'] body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-sidebar-row:hover {",
+        "html[data-agy-wallpaper-active='true']:not([data-agy-sidebar-glow='off']) body:not(.dark):not(.dark-theme):not(.theme-dark) [role='navigation'].bg-sidebar [data-testid='project-header']:hover,",
+        "html[data-agy-wallpaper-active='true']:not([data-agy-sidebar-glow='off']) body:not(.dark):not(.dark-theme):not(.theme-dark) [data-testid^='conversation-row-']:not([data-selected='true']):hover,",
+        "html[data-agy-wallpaper-active='true']:not([data-agy-sidebar-glow='off']) body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-sidebar-row:not([data-selected='true']):hover {",
+        "  background-color: transparent !important;",
+        "  background-image: none !important;",
+        "  border-color: transparent !important;",
+        "  box-shadow: none !important;",
+        "  color: #0f172a !important;",
+        "}",
+        "html[data-agy-wallpaper-active='true'][data-agy-sidebar-glow='off'] body:not(.dark):not(.dark-theme):not(.theme-dark) [role='navigation'].bg-sidebar [data-testid='project-header']:hover,",
+        "html[data-agy-wallpaper-active='true'][data-agy-sidebar-glow='off'] body:not(.dark):not(.dark-theme):not(.theme-dark) [data-testid^='conversation-row-']:not([data-selected='true']):hover,",
+        "html[data-agy-wallpaper-active='true'][data-agy-sidebar-glow='off'] body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-sidebar-row:not([data-selected='true']):hover {",
         "  background-color: rgba(255, 255, 255, 0.62) !important;",
         "  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.50) 100%) !important;",
         "  border-color: rgba(255, 255, 255, 0.88) !important;",
@@ -3061,6 +3220,18 @@
 
       syncSliderThemeAttr();
       rootEl.setAttribute("data-agy-badge-style", state.config.badgeStyle || "aurora");
+      rootEl.setAttribute("data-agy-sidebar-glow", state.config.sidebarGlowStyle || "off");
+      rootEl.style.setProperty("--agy-glow-alpha", (clampNum(state.config.sidebarGlowOpacity, 10, 60, 28) / 100).toFixed(3));
+      var winBridge = getBridge();
+      if (winBridge && typeof winBridge.setWindowEffects === "function") {
+        try {
+          void winBridge.setWindowEffects({
+            opacity: clampNum(state.config.windowOpacity, 50, 100, 100),
+            alwaysOnTop: Boolean(state.config.windowAlwaysOnTop),
+            blurDim: Boolean(state.config.windowBlurDim)
+          });
+        } catch (_) {}
+      }
       if (!isActiveWallpaper()) {
         rootEl.removeAttribute("data-agy-wallpaper-active");
         rootEl.removeAttribute("data-agy-composer-glow");
@@ -4154,6 +4325,118 @@
         cBadge.appendChild(badgeGrid);
         body.appendChild(cBadge);
 
+        // 卡片 5.5：侧边栏/工坊/设置 随动柔光光晕（默认关闭，可按需开启）
+        var curSidebarGlow = state.config.sidebarGlowStyle || "off";
+        var cSideGlow = document.createElement("div");
+        cSideGlow.className = "agy-cc-card";
+        var sideGlowHead = document.createElement("div");
+        sideGlowHead.className = "agy-aslider-head";
+        var sideGlowNames = { off: "已关闭", wallpaper: "随壁纸同色", classic: "原版纯白" };
+        sideGlowHead.innerHTML =
+          '<span class="agy-aslider-label">随动柔光光晕（侧栏/工坊/设置）</span>' +
+          '<span class="agy-aslider-val">' + (sideGlowNames[curSidebarGlow] || "已关闭") + "</span>";
+        cSideGlow.appendChild(sideGlowHead);
+        var sideGlowGrid = document.createElement("div");
+        sideGlowGrid.className = "agy-fx-tile-grid";
+        [
+          { id: "off", label: "🚫 关闭", bg: "linear-gradient(135deg, rgba(100,116,139,0.28), rgba(30,41,59,0.44))" },
+          { id: "wallpaper", label: "🎨 随壁纸同色", bg: "linear-gradient(135deg, color-mix(in srgb, var(--agy-wp-accent, #38bdf8) 54%, rgba(255,255,255,0.22)), color-mix(in srgb, var(--agy-wp-accent, #38bdf8) 24%, rgba(15,23,42,0.45)))" },
+          { id: "classic", label: "✨ 原版纯白", bg: "linear-gradient(135deg, rgba(255,255,255,0.34), rgba(148,163,184,0.22))" }
+        ].forEach(function (opt) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "agy-fx-tile" + (curSidebarGlow === opt.id ? " is-active" : "");
+          b.style.background = opt.bg;
+          b.textContent = opt.label;
+          b.addEventListener("click", function () {
+            state.config.sidebarGlowStyle = opt.id;
+            applyVisualState();
+            persistConfigNow();
+            renderPanelBody();
+          });
+          sideGlowGrid.appendChild(b);
+        });
+        cSideGlow.appendChild(sideGlowGrid);
+        if (curSidebarGlow !== "off") {
+          var glowSliderWrap = document.createElement("div");
+          glowSliderWrap.style.marginTop = "8px";
+          glowSliderWrap.appendChild(
+            createAppleSlider(
+              "光晕强度",
+              "sidebarGlowOpacity",
+              10,
+              60,
+              "%",
+              function (v) {
+                document.documentElement.style.setProperty("--agy-glow-alpha", (clampNum(v, 10, 60, 28) / 100).toFixed(3));
+              },
+              function () {
+                scheduleSaveConfig();
+              }
+            )
+          );
+          cSideGlow.appendChild(glowSliderWrap);
+        }
+        body.appendChild(cSideGlow);
+
+        // 卡片 5.6：整窗透明度 / 窗口置顶 / 失焦自动半透（原生硬件合成 120fps）
+        var cWinFx = document.createElement("div");
+        cWinFx.className = "agy-cc-card";
+        cWinFx.appendChild(
+          createAppleSlider(
+            "🪟 整窗透明度（透视桌面）",
+            "windowOpacity",
+            50,
+            100,
+            "%",
+            function (v) {
+              var bRef = getBridge();
+              if (bRef && typeof bRef.setWindowEffects === "function") {
+                try {
+                  void bRef.setWindowEffects({
+                    opacity: clampNum(v, 50, 100, 100),
+                    alwaysOnTop: Boolean(state.config.windowAlwaysOnTop),
+                    blurDim: Boolean(state.config.windowBlurDim)
+                  });
+                } catch (_) {}
+              }
+            },
+            function () {
+              scheduleSaveConfig();
+            }
+          )
+        );
+        var winToggleGrid = document.createElement("div");
+        winToggleGrid.className = "agy-fx-tile-grid";
+        winToggleGrid.style.marginTop = "8px";
+        [
+          {
+            key: "windowAlwaysOnTop",
+            label: "📌 窗口置顶",
+            bg: "linear-gradient(135deg, color-mix(in srgb, var(--agy-wp-accent, #38bdf8) 46%, rgba(15,23,42,0.42)), rgba(255,255,255,0.10))"
+          },
+          {
+            key: "windowBlurDim",
+            label: "👻 失焦自动半透",
+            bg: "linear-gradient(135deg, rgba(139,92,246,0.44), rgba(30,41,59,0.46))"
+          }
+        ].forEach(function (opt) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "agy-fx-tile" + (state.config[opt.key] ? " is-active" : "");
+          b.style.background = opt.bg;
+          b.textContent = opt.label;
+          b.addEventListener("click", function () {
+            state.config[opt.key] = !state.config[opt.key];
+            applyVisualState();
+            persistConfigNow();
+            renderPanelBody();
+          });
+          winToggleGrid.appendChild(b);
+        });
+        cWinFx.appendChild(winToggleGrid);
+        body.appendChild(cWinFx);
+
         // 卡片 6：沉浸专注模式（Zen Mode · Alt+Z）
         var cZen = document.createElement("div");
         cZen.className = "agy-cc-card";
@@ -4737,6 +5020,386 @@
         }
       });
       folderObserver.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+    }
+
+    /* ── 侧边栏项目丝滑拖拽引擎（Windows 11 开始菜单级：1:1 零延迟自由 2D 浮卡 + 原生让位 Fluent 补间 + 松手精准滑入归位） ── */
+    var DRAG_GHOST_ID = "agy-drag-ghost";
+    var smoothDrag = {
+      active: false,
+      draggedDropId: "",
+      ghost: null,
+      landingRow: null,
+      settleTimer: null,
+      clearDraggingAttrTimer: null,
+      grabOffsetX: 0,
+      grabOffsetY: 0,
+      baseLeft: 0,
+      baseTop: 0,
+      pendingPointer: null
+    };
+
+    function createDragGhost(headerEl, rect, x, y) {
+      var old = document.getElementById(DRAG_GHOST_ID);
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+
+      var ghost = headerEl.cloneNode(true);
+      ghost.id = DRAG_GHOST_ID;
+      ghost.removeAttribute("data-testid");
+      ghost.setAttribute("data-ag-localization-skip", "true");
+      ghost.style.width = rect.width.toFixed(1) + "px";
+      ghost.style.height = rect.height.toFixed(1) + "px";
+      ghost.style.boxSizing = "border-box";
+      ghost.style.transform =
+        "translate3d(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px, 0) scale(1.04)";
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    function cleanupSmoothDragImmediate() {
+      if (smoothDrag.settleTimer) {
+        clearTimeout(smoothDrag.settleTimer);
+        smoothDrag.settleTimer = null;
+      }
+      if (smoothDrag.clearDraggingAttrTimer) {
+        clearTimeout(smoothDrag.clearDraggingAttrTimer);
+        smoothDrag.clearDraggingAttrTimer = null;
+      }
+      if (smoothDrag.ghost && smoothDrag.ghost.parentNode) {
+        smoothDrag.ghost.parentNode.removeChild(smoothDrag.ghost);
+      }
+      smoothDrag.ghost = null;
+      if (smoothDrag.landingRow) {
+        smoothDrag.landingRow.classList.remove("agy-drag-landing-hidden");
+        smoothDrag.landingRow = null;
+      }
+      smoothDrag.active = false;
+      smoothDrag.draggedDropId = "";
+      document.documentElement.removeAttribute("data-agy-sidebar-dragging");
+    }
+
+    function startSmoothDragSession(pending, clientX, clientY) {
+      cleanupSmoothDragImmediate();
+      var headerRect = pending.headerEl.getBoundingClientRect();
+      smoothDrag.active = true;
+      smoothDrag.draggedDropId = pending.dropId;
+      smoothDrag.baseLeft = headerRect.left;
+      smoothDrag.baseTop = headerRect.top;
+      smoothDrag.grabOffsetX = Math.max(0, Math.min(headerRect.width, pending.startX - headerRect.left));
+      smoothDrag.grabOffsetY = Math.max(0, Math.min(headerRect.height, pending.startY - headerRect.top));
+
+      document.documentElement.setAttribute("data-agy-sidebar-dragging", "true");
+
+      var x = clientX - smoothDrag.grabOffsetX;
+      var y = clientY - smoothDrag.grabOffsetY;
+      smoothDrag.ghost = createDragGhost(pending.headerEl, headerRect, x, y);
+    }
+
+    function updateSmoothDragPointer(clientX, clientY) {
+      if (!smoothDrag.active || !smoothDrag.ghost) return;
+      // 1:1 零延迟 GPU 自由 2D 跟随（与 Win11 开始菜单一致，横纵任意拖动都不卡不飘）
+      var x = clientX - smoothDrag.grabOffsetX;
+      var y = clientY - smoothDrag.grabOffsetY;
+      smoothDrag.ghost.style.transform =
+        "translate3d(" + x.toFixed(2) + "px, " + y.toFixed(2) + "px, 0) scale(1.04)";
+    }
+
+    function finishSmoothDragWithSettle() {
+      if (!smoothDrag.active) return;
+      var ghost = smoothDrag.ghost;
+      var dropId = smoothDrag.draggedDropId;
+      var fallbackLeft = smoothDrag.baseLeft;
+      var fallbackTop = smoothDrag.baseTop;
+
+      smoothDrag.active = false;
+      smoothDrag.ghost = null;
+      smoothDrag.draggedDropId = "";
+
+      if (smoothDrag.clearDraggingAttrTimer) clearTimeout(smoothDrag.clearDraggingAttrTimer);
+      smoothDrag.clearDraggingAttrTimer = setTimeout(function () {
+        smoothDrag.clearDraggingAttrTimer = null;
+        if (!smoothDrag.active) {
+          document.documentElement.removeAttribute("data-agy-sidebar-dragging");
+        }
+      }, 320);
+
+      if (!ghost) return;
+
+      // 等待 1 帧让 React 提交落位后的真实行，先藏住真实行避免闪现，让浮卡精准滑入槽位后再无缝交接
+      window.requestAnimationFrame(function () {
+        var finalLeft = fallbackLeft;
+        var finalTop = fallbackTop;
+        var liveRow = dropId ? document.querySelector('[data-sidebar-section-drop-id="' + dropId + '"]') : null;
+        var liveHeader = liveRow ? liveRow.querySelector('[data-testid="project-header"]') : null;
+        if (liveHeader) {
+          var lr = liveHeader.getBoundingClientRect();
+          if (lr.height > 0) {
+            finalLeft = lr.left;
+            finalTop = lr.top;
+          }
+          if (liveRow) {
+            liveRow.classList.add("agy-drag-landing-hidden");
+            smoothDrag.landingRow = liveRow;
+          }
+        }
+
+        ghost.classList.add("is-settling");
+        void ghost.offsetWidth;
+        ghost.style.transform =
+          "translate3d(" + finalLeft.toFixed(2) + "px, " + finalTop.toFixed(2) + "px, 0) scale(1)";
+
+        smoothDrag.settleTimer = setTimeout(function () {
+          smoothDrag.settleTimer = null;
+          if (smoothDrag.landingRow) {
+            smoothDrag.landingRow.classList.remove("agy-drag-landing-hidden");
+            smoothDrag.landingRow = null;
+          }
+          if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+        }, 235);
+      });
+    }
+
+    function onSidebarPointerDown(e) {
+      if (destroyed || e.button !== 0) return;
+      var header = e.target && e.target.closest ? e.target.closest('[data-testid="project-header"]') : null;
+      if (!header) return;
+      if (e.target.closest && (e.target.closest(".agy-folder-icon") || e.target.closest('[data-testid="project-header-actions"]'))) {
+        return;
+      }
+      var row = header.closest('[data-sidebar-section-drop-id]');
+      var dropId = row ? (row.getAttribute("data-sidebar-section-drop-id") || "") : "";
+      if (!dropId) return;
+      smoothDrag.pendingPointer = {
+        headerEl: header,
+        dropId: dropId,
+        startX: e.clientX,
+        startY: e.clientY
+      };
+    }
+
+    function onSidebarPointerMove(e) {
+      if (destroyed) return;
+      if (smoothDrag.active) {
+        updateSmoothDragPointer(e.clientX, e.clientY);
+        return;
+      }
+      var pending = smoothDrag.pendingPointer;
+      if (!pending) return;
+      var dist = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY);
+      if (dist < 4) return;
+
+      smoothDrag.pendingPointer = null;
+      startSmoothDragSession(pending, e.clientX, e.clientY);
+    }
+
+    function onSidebarPointerUp() {
+      smoothDrag.pendingPointer = null;
+      if (smoothDrag.active) {
+        finishSmoothDragWithSettle();
+      }
+    }
+
+    function attachSmoothSidebarDrag() {
+      document.addEventListener("pointerdown", onSidebarPointerDown, true);
+      window.addEventListener("pointermove", onSidebarPointerMove, true);
+      window.addEventListener("pointerup", onSidebarPointerUp, true);
+      window.addEventListener("pointercancel", onSidebarPointerUp, true);
+    }
+
+    function detachSmoothSidebarDrag() {
+      document.removeEventListener("pointerdown", onSidebarPointerDown, true);
+      window.removeEventListener("pointermove", onSidebarPointerMove, true);
+      window.removeEventListener("pointerup", onSidebarPointerUp, true);
+      window.removeEventListener("pointercancel", onSidebarPointerUp, true);
+      smoothDrag.pendingPointer = null;
+      cleanupSmoothDragImmediate();
+    }
+
+    /* ── 侧边栏 / 壁纸工坊 / 设置面板 120fps 纯无边框柔光光晕引擎（零矩形框、零布局/零重绘纯 GPU 合成） ── */
+    var SIDEBAR_GLOW_ID = "agy-sidebar-ambient-glow";
+    var SIDEBAR_PILL_ID = "agy-sidebar-hover-pill";
+    var GLOW_HOST_SEL = '[role="navigation"].bg-sidebar, #' + PANEL_ID + ', [role="dialog"], [role="menu"], [role="listbox"], .surface-popover, [data-base-ui-portal] .bg-popover';
+
+    var glowInstances = [];
+
+    function createAmbientGlowController(hostEl) {
+      var orb = hostEl.querySelector(":scope > .agy-ambient-glow-orb");
+      if (!orb) {
+        orb = document.createElement("div");
+        orb.className = "agy-ambient-glow-orb";
+        orb.setAttribute("aria-hidden", "true");
+        hostEl.insertBefore(orb, hostEl.firstChild);
+      }
+      hostEl.classList.add("agy-glow-host");
+      if (window.getComputedStyle(hostEl).position === "static") {
+        hostEl.style.position = "relative";
+      }
+      if (window.getComputedStyle(hostEl).overflow === "visible") {
+        hostEl.style.overflow = "hidden";
+      }
+
+      var ctrl = {
+        host: hostEl,
+        orb: orb,
+        rect: null,
+        inside: false,
+        mouseX: 0,
+        mouseY: 0,
+        glowX: 0,
+        glowY: 0,
+        rafId: null,
+        lastTs: 0,
+        onEnter: null,
+        onMove: null,
+        onLeave: null
+      };
+
+      function tick(now) {
+        ctrl.rafId = null;
+        if (destroyed || !ctrl.inside || !ctrl.orb.isConnected) return;
+        if (smoothDrag.active && hostEl.matches('[role="navigation"].bg-sidebar')) return;
+
+        var dt = ctrl.lastTs ? Math.min(0.032, Math.max(0.001, (now - ctrl.lastTs) / 1000)) : 0.016;
+        ctrl.lastTs = now;
+
+        var lerp = 1 - Math.exp(-34 * dt);
+        ctrl.glowX += (ctrl.mouseX - ctrl.glowX) * lerp;
+        ctrl.glowY += (ctrl.mouseY - ctrl.glowY) * lerp;
+        ctrl.orb.style.transform =
+          "translate3d(" + (ctrl.glowX - 130).toFixed(2) + "px, " + (ctrl.glowY - 130).toFixed(2) + "px, 0)";
+
+        if (Math.abs(ctrl.mouseX - ctrl.glowX) > 0.15 || Math.abs(ctrl.mouseY - ctrl.glowY) > 0.15) {
+          ctrl.rafId = window.requestAnimationFrame(tick);
+        } else {
+          ctrl.lastTs = 0;
+        }
+      }
+
+      function kick() {
+        if (ctrl.rafId === null) {
+          ctrl.lastTs = 0;
+          ctrl.rafId = window.requestAnimationFrame(tick);
+        }
+      }
+
+      ctrl.onEnter = function (e) {
+        if (destroyed || (state.config.sidebarGlowStyle || "off") === "off") return;
+        ctrl.rect = hostEl.getBoundingClientRect();
+        ctrl.inside = true;
+        ctrl.mouseX = e.clientX - ctrl.rect.left;
+        ctrl.mouseY = e.clientY - ctrl.rect.top;
+        ctrl.glowX = ctrl.mouseX;
+        ctrl.glowY = ctrl.mouseY;
+        ctrl.orb.style.transform =
+          "translate3d(" + (ctrl.glowX - 130).toFixed(2) + "px, " + (ctrl.glowY - 130).toFixed(2) + "px, 0)";
+        ctrl.orb.classList.add("is-on");
+      };
+
+      ctrl.onMove = function (e) {
+        if (destroyed || (state.config.sidebarGlowStyle || "off") === "off") return;
+        if (smoothDrag.active && hostEl.matches('[role="navigation"].bg-sidebar')) return;
+        if (!ctrl.rect || ctrl.rect.width === 0) ctrl.rect = hostEl.getBoundingClientRect();
+        if (!ctrl.inside) {
+          ctrl.inside = true;
+          ctrl.glowX = e.clientX - ctrl.rect.left;
+          ctrl.glowY = e.clientY - ctrl.rect.top;
+        }
+        ctrl.mouseX = e.clientX - ctrl.rect.left;
+        ctrl.mouseY = e.clientY - ctrl.rect.top;
+        ctrl.orb.classList.add("is-on");
+        kick();
+      };
+
+      ctrl.onLeave = function () {
+        ctrl.inside = false;
+        ctrl.rect = null;
+        ctrl.lastTs = 0;
+        if (ctrl.rafId !== null) {
+          window.cancelAnimationFrame(ctrl.rafId);
+          ctrl.rafId = null;
+        }
+        ctrl.orb.classList.remove("is-on");
+      };
+
+      hostEl.addEventListener("pointerenter", ctrl.onEnter, { passive: true });
+      hostEl.addEventListener("pointermove", ctrl.onMove, { passive: true });
+      hostEl.addEventListener("pointerleave", ctrl.onLeave, { passive: true });
+      return ctrl;
+    }
+
+    function destroyGlowController(ctrl) {
+      if (!ctrl) return;
+      if (ctrl.rafId !== null) {
+        window.cancelAnimationFrame(ctrl.rafId);
+        ctrl.rafId = null;
+      }
+      if (ctrl.host) {
+        ctrl.host.removeEventListener("pointerenter", ctrl.onEnter);
+        ctrl.host.removeEventListener("pointermove", ctrl.onMove);
+        ctrl.host.removeEventListener("pointerleave", ctrl.onLeave);
+        ctrl.host.classList.remove("agy-glow-host");
+      }
+      if (ctrl.orb && ctrl.orb.parentNode) {
+        ctrl.orb.parentNode.removeChild(ctrl.orb);
+      }
+    }
+
+    function ensureGlowHostAttached(hostEl) {
+      if (destroyed || !hostEl || !hostEl.isConnected) return;
+      for (var i = 0; i < glowInstances.length; i++) {
+        if (glowInstances[i].host === hostEl) return;
+      }
+      glowInstances.push(createAmbientGlowController(hostEl));
+    }
+
+    function onDocGlowProbe(e) {
+      if (destroyed || !e || !e.target || !e.target.closest) return;
+      var host = e.target.closest(GLOW_HOST_SEL);
+      if (host) ensureGlowHostAttached(host);
+    }
+
+    var glowDocProbeBound = false;
+
+    function ensureSidebarSpotlightDom() {
+      if (destroyed) return;
+      if (!glowDocProbeBound) {
+        glowDocProbeBound = true;
+        document.addEventListener("pointermove", onDocGlowProbe, { passive: true, capture: true });
+      }
+
+      // 清理旧遗留元素与已卸载的弹窗实例
+      [SIDEBAR_GLOW_ID, SIDEBAR_PILL_ID].forEach(function (id) {
+        var old = document.getElementById(id);
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+      });
+      for (var i = glowInstances.length - 1; i >= 0; i--) {
+        if (!glowInstances[i].host || !glowInstances[i].host.isConnected) {
+          destroyGlowController(glowInstances[i]);
+          glowInstances.splice(i, 1);
+        }
+      }
+
+      var hosts = document.querySelectorAll(GLOW_HOST_SEL);
+      for (var j = 0; j < hosts.length; j++) {
+        ensureGlowHostAttached(hosts[j]);
+      }
+    }
+
+    function detachSidebarSpotlight() {
+      if (glowDocProbeBound) {
+        glowDocProbeBound = false;
+        document.removeEventListener("pointermove", onDocGlowProbe, true);
+      }
+      for (var i = 0; i < glowInstances.length; i++) {
+        destroyGlowController(glowInstances[i]);
+      }
+      glowInstances = [];
+      document.querySelectorAll(".agy-ambient-glow-orb").forEach(function (el) {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      });
+      [SIDEBAR_GLOW_ID, SIDEBAR_PILL_ID].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
     }
 
     function onDocClick(e) {
@@ -5524,6 +6187,8 @@
       document.addEventListener("click", onDocClick);
       document.addEventListener("keydown", onDocKeyDown);
       window.addEventListener("resize", onWinResize);
+      attachSmoothSidebarDrag();
+      ensureSidebarSpotlightDom();
 
       watchdogTimer = setInterval(function () {
         if (destroyed) return;
@@ -5539,6 +6204,7 @@
         }
         attachFolderObserver();
         syncProjectFolderIcons();
+        ensureSidebarSpotlightDom();
         mountSliderInlineDots();
         syncContextIndicator();
         syncNavigatorModelsAndStars();
@@ -5577,6 +6243,8 @@
         document.removeEventListener("click", onDocClick);
         document.removeEventListener("keydown", onDocKeyDown);
         window.removeEventListener("resize", onWinResize);
+        detachSmoothSidebarDrag();
+        detachSidebarSpotlight();
         [BTN_WRAP_ID, PANEL_ID, FOLDER_PICKER_ID, SEASON_FX_CANVAS_ID, BACKDROP_ID, STYLE_ID, "agy-wallpaper-file-input", "agy-zen-exit-pill", "agy-wp-toast"].forEach(function (id) {
           var el = document.getElementById(id);
           if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -5605,6 +6273,7 @@
         document.documentElement.removeAttribute("data-agy-slider-theme");
         document.documentElement.removeAttribute("data-agy-season-fx");
         document.documentElement.removeAttribute("data-agy-badge-style");
+        document.documentElement.removeAttribute("data-agy-sidebar-glow");
         document.documentElement.removeAttribute("data-agy-zen-mode");
         if (window.__agyWallpaperInstance === instance) {
           delete window.__agyWallpaperInstance;

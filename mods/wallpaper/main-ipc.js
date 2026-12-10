@@ -277,6 +277,81 @@
       }
     });
 
+    /* ── 原生整窗透明度 / 窗口置顶 / 失焦自动半透（Electron 硬件合成，120fps 零性能开销） ── */
+    const windowEffectsMap = new WeakMap();
+
+    function applyWindowEffectsToWin(win, opts) {
+      if (!win || win.isDestroyed()) return false;
+      let st = windowEffectsMap.get(win);
+      if (!st) {
+        st = { opacity: 1, alwaysOnTop: false, blurDim: false, focused: win.isFocused(), hooked: false };
+        windowEffectsMap.set(win, st);
+      }
+      if (opts && typeof opts.opacity === "number" && Number.isFinite(opts.opacity)) {
+        const raw = opts.opacity > 1 ? opts.opacity / 100 : opts.opacity;
+        st.opacity = Math.max(0.5, Math.min(1, raw));
+      }
+      if (opts && typeof opts.alwaysOnTop === "boolean") {
+        st.alwaysOnTop = opts.alwaysOnTop;
+      }
+      if (opts && typeof opts.blurDim === "boolean") {
+        st.blurDim = opts.blurDim;
+      }
+
+      if (!st.hooked) {
+        st.hooked = true;
+        win.on("blur", () => {
+          st.focused = false;
+          if (!win.isDestroyed() && st.blurDim && typeof win.setOpacity === "function") {
+            const dimmed = Math.max(0.45, Math.min(st.opacity - 0.18, 0.72));
+            try { win.setOpacity(dimmed); } catch (_) {}
+          }
+        });
+        win.on("focus", () => {
+          st.focused = true;
+          if (!win.isDestroyed() && typeof win.setOpacity === "function") {
+            try { win.setOpacity(st.opacity); } catch (_) {}
+          }
+        });
+      }
+
+      if (typeof win.setOpacity === "function") {
+        const targetOpacity = (!st.focused && st.blurDim)
+          ? Math.max(0.45, Math.min(st.opacity - 0.18, 0.72))
+          : st.opacity;
+        try { win.setOpacity(targetOpacity); } catch (_) {}
+      }
+      if (typeof win.setAlwaysOnTop === "function") {
+        try {
+          if (st.alwaysOnTop) {
+            win.setAlwaysOnTop(true, "floating");
+          } else {
+            win.setAlwaysOnTop(false);
+          }
+        } catch (_) {}
+      }
+      return true;
+    }
+
+    registerHandler("agy-wallpaper:set-window-effects", async (ev, opts) => {
+      try {
+        const win =
+          (ev && ev.sender && BrowserWindow && typeof BrowserWindow.fromWebContents === "function"
+            ? BrowserWindow.fromWebContents(ev.sender)
+            : null) ||
+          (BrowserWindow && typeof BrowserWindow.getFocusedWindow === "function"
+            ? BrowserWindow.getFocusedWindow()
+            : null) ||
+          (BrowserWindow && typeof BrowserWindow.getAllWindows === "function"
+            ? BrowserWindow.getAllWindows()[0]
+            : null);
+        const applied = applyWindowEffectsToWin(win, opts || {});
+        return { ok: applied };
+      } catch (err) {
+        return { ok: false, error: String(err && err.message ? err.message : err) };
+      }
+    });
+
     /* 原生首屏 hello 生命周期接管：完整写完 hello 且等主界面 100% 渲染就绪后再移除，彻底消除中途截断与 3 秒空白期！ */
     const activeBootOverlays = new Set();
     let bootUiAlreadyReady = false;
