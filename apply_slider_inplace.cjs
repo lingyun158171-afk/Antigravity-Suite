@@ -59,6 +59,7 @@ function buildWallpaperPreloadSnippet(wallpaperCode) {
     "        importData: (payload) => electron_1.ipcRenderer.invoke('agy-wallpaper:import-data', payload),",
     "        deleteImage: (file) => electron_1.ipcRenderer.invoke('agy-wallpaper:delete-image', file),",
     "        openFolder: () => electron_1.ipcRenderer.invoke('agy-wallpaper:open-folder'),",
+    "        getTokenStats: (force) => electron_1.ipcRenderer.invoke('agy-wallpaper:get-token-stats', !!force),",
     "        notifyBootReady: () => electron_1.ipcRenderer.invoke('agy-wallpaper:boot-ui-ready'),",
     "        setWindowEffects: (opts) => electron_1.ipcRenderer.invoke('agy-wallpaper:set-window-effects', opts)",
     "      });",

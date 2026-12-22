@@ -140,6 +140,125 @@
       ipcMain.handle(channel, fn);
     }
 
+    /* ── 本地全部对话累计 Token 统计（只读 conversations/*.db 的 gen_metadata，零写入） ── */
+    const CONV_DIR = path.join(os.homedir(), ".gemini", "antigravity", "conversations");
+    const SUMMARY_DB = path.join(os.homedir(), ".gemini", "antigravity", "conversation_summaries.db");
+    let tokenStatsCache = null;
+    let tokenStatsPending = null;
+
+    function pbReadVarint(buf, pos) {
+      let result = 0;
+      let mul = 1;
+      for (let n = 0; n < 10; n += 1) {
+        if (pos >= buf.length) return null;
+        const b = buf[pos++];
+        result += (b & 0x7f) * mul;
+        if (!(b & 0x80)) return { value: result, pos };
+        mul *= 128;
+      }
+      return null;
+    }
+
+    /* 遍历一层 protobuf：回调 (field, wireType, value | Uint8Array) */
+    function pbWalk(buf, onField) {
+      let pos = 0;
+      while (pos < buf.length) {
+        const k = pbReadVarint(buf, pos);
+        if (!k) return false;
+        pos = k.pos;
+        const field = Math.floor(k.value / 8);
+        const wt = k.value % 8;
+        if (wt === 0) {
+          const v = pbReadVarint(buf, pos);
+          if (!v) return false;
+          pos = v.pos;
+          if (onField(field, 0, v.value) === false) return true;
+        } else if (wt === 2) {
+          const l = pbReadVarint(buf, pos);
+          if (!l) return false;
+          pos = l.pos;
+          if (pos + l.value > buf.length) return false;
+          if (onField(field, 2, buf.subarray(pos, pos + l.value)) === false) return true;
+          pos += l.value;
+        } else if (wt === 1) { pos += 8; }
+        else if (wt === 5) { pos += 4; }
+        else return false;
+      }
+      return true;
+    }
+
+    /* gen_metadata 行 → 1(msg).4(msg).{2: 新输入, 3: 输出, 5: 缓存读取} */
+    function decodeUsage(data) {
+      let usage = null;
+      pbWalk(data, (f1, w1, v1) => {
+        if (f1 !== 1 || w1 !== 2) return true;
+        pbWalk(v1, (f2, w2, v2) => {
+          if (f2 !== 4 || w2 !== 2) return true;
+          const u = { input: 0, output: 0, cacheRead: 0 };
+          pbWalk(v2, (f3, w3, v3) => {
+            if (w3 !== 0) return true;
+            if (f3 === 2) u.input = v3;
+            else if (f3 === 3) u.output = v3;
+            else if (f3 === 5) u.cacheRead = v3;
+            return true;
+          });
+          usage = u;
+          return false;
+        });
+        return false;
+      });
+      return usage;
+    }
+
+    async function computeTokenStats() {
+      const { DatabaseSync } = require("node:sqlite");
+      const titles = {};
+      try {
+        const sdb = new DatabaseSync(SUMMARY_DB, { readOnly: true });
+        for (const r of sdb.prepare("SELECT conversation_id, title FROM conversation_summaries").all()) {
+          titles[r.conversation_id] = r.title || "";
+        }
+        sdb.close();
+      } catch (_) {}
+      let files = [];
+      try { files = fs.readdirSync(CONV_DIR).filter((n) => n.endsWith(".db")); } catch (_) {}
+      const total = { conversations: 0, calls: 0, input: 0, output: 0, cacheRead: 0 };
+      const convs = [];
+      for (const name of files) {
+        const id = name.slice(0, -3);
+        try {
+          const db = new DatabaseSync(path.join(CONV_DIR, name), { readOnly: true });
+          const c = { id, title: titles[id] || "", calls: 0, input: 0, output: 0, cacheRead: 0 };
+          for (const row of db.prepare("SELECT data FROM gen_metadata").iterate()) {
+            const u = row.data ? decodeUsage(row.data) : null;
+            if (!u) continue;
+            c.calls += 1; c.input += u.input; c.output += u.output; c.cacheRead += u.cacheRead;
+          }
+          db.close();
+          if (c.calls > 0) {
+            total.conversations += 1;
+            total.calls += c.calls; total.input += c.input; total.output += c.output; total.cacheRead += c.cacheRead;
+            convs.push(c);
+          }
+        } catch (_) {}
+        await new Promise((r) => setImmediate(r));
+      }
+      convs.sort((a, b) => (b.input + b.output + b.cacheRead) - (a.input + a.output + a.cacheRead));
+      return { ok: true, at: Date.now(), total, top: convs.slice(0, 5) };
+    }
+
+    registerHandler("agy-wallpaper:get-token-stats", async (_ev, force) => {
+      try {
+        if (!force && tokenStatsCache && Date.now() - tokenStatsCache.at < 90 * 1000) return tokenStatsCache;
+        if (!tokenStatsPending) {
+          tokenStatsPending = computeTokenStats().then((r) => { tokenStatsCache = r; return r; }).finally(() => { tokenStatsPending = null; });
+        }
+        return await tokenStatsPending;
+      } catch (err) {
+        return { ok: false, error: String(err && err.message ? err.message : err) };
+      }
+    });
+
     registerHandler("agy-wallpaper:get-state", async () => {
       const config = readConfig();
       const images = listImages();

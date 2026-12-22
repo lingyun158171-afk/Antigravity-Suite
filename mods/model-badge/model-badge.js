@@ -86,6 +86,7 @@
     var destroyed = false;
     var observer = null;
     var observedRoot = null;
+    var visObserver = null;
     var scanScheduled = false;
     var watchdogTimer = null;
     var responseModelCache = new WeakMap(); // element -> { gm, rawLabel, parsed }
@@ -110,6 +111,28 @@
         "@keyframes agyBadgeEnter {",
         "  from { opacity: 0; transform: translate3d(0, 4px, 0); }",
         "  to { opacity: 1; transform: translate3d(0, 0, 0); }",
+        "}",
+        "@keyframes agyEffortSheen {",
+        "  0%, 62% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }",
+        "  70% { opacity: 0.72; }",
+        "  100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }",
+        "}",
+        "@keyframes agyEffortHolo {",
+        "  0% { background-position: 0% 50%; }",
+        "  50% { background-position: 100% 50%; }",
+        "  100% { background-position: 0% 50%; }",
+        "}",
+        "@keyframes agyEffortDotBreath {",
+        "  0%, 100% { opacity: 0.62; transform: scale(0.88); }",
+        "  50% { opacity: 1; transform: scale(1.18); }",
+        "}",
+        "@keyframes agyEffortStarTwinkle {",
+        "  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.85; }",
+        "  50% { transform: scale(1.22) rotate(18deg); opacity: 1; }",
+        "}",
+        "@keyframes agyEffortAuraPulse {",
+        "  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.50), 0 0 14px color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 44%, transparent), 0 0 8px color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 32%, transparent); }",
+        "  50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 0 22px color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 68%, transparent), 0 0 14px color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 52%, transparent); }",
         "}",
         "." + BADGE_CLASS + " {",
         "  display: flex;",
@@ -225,20 +248,160 @@
         "  color: rgba(15, 23, 42, 0.92);",
         "}",
         ".agy-mb-effort {",
+        "  position: relative;",
+        "  display: inline-flex;",
+        "  align-items: center;",
+        "  gap: 5px;",
+        "  overflow: hidden;",
         "  font-size: 11px;",
-        "  font-weight: 600;",
-        "  padding: 1px 7px;",
+        "  font-weight: 650;",
+        "  padding: 1.5px 8.5px 1.5px 7px;",
         "  border-radius: 999px;",
-        "  letter-spacing: 0.01em;",
+        "  letter-spacing: 0.015em;",
         "  color: var(--agy-mb-pill-fg, #ddd6fe);",
         "  background: var(--agy-mb-pill-bg, rgba(139, 124, 255, 0.16));",
         "  border: 1px solid var(--agy-mb-pill-border, rgba(167, 139, 250, 0.28));",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20);",
         "  line-height: 1.45;",
+        "  white-space: nowrap;",
         "}",
-        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-mb-effort {",
-        "  color: var(--agy-mb-c2, #4f46e5);",
-        "  background: rgba(99, 102, 241, 0.10);",
-        "  border-color: rgba(99, 102, 241, 0.24);",
+        ".agy-mb-effort::before {",
+        "  content: '';",
+        "  width: 5px;",
+        "  height: 5px;",
+        "  border-radius: 999px;",
+        "  flex-shrink: 0;",
+        "  background: currentColor;",
+        "  box-shadow: 0 0 6px currentColor;",
+        "}",
+        /* 挡位 1：Low / Minimal — 晨露柔脉（柔和呼吸能量点 + 6.5s 轻盈石英扫光） */
+        ".agy-mb-effort[data-effort-tier='low'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 76%, #e2e8f0);",
+        "  background: linear-gradient(135deg, color-mix(in srgb, var(--agy-mb-c2, #6366f1) 14%, rgba(15, 23, 42, 0.22)) 0%, color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 10%, rgba(15, 23, 42, 0.22)) 100%);",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 34%, rgba(255, 255, 255, 0.10));",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 0 7px color-mix(in srgb, var(--agy-mb-c2, #6366f1) 18%, transparent);",
+        "}",
+        ".agy-mb-effort[data-effort-tier='low']::before {",
+        "  width: 5px;",
+        "  height: 5px;",
+        "  background: var(--agy-mb-c1, #ddd6fe);",
+        "  box-shadow: 0 0 6px var(--agy-mb-c1, #ddd6fe);",
+        "  animation: agyEffortDotBreath 2.8s ease-in-out infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='low']::after {",
+        "  content: '';",
+        "  position: absolute;",
+        "  inset: -2px 0;",
+        "  width: 38%;",
+        "  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, color-mix(in srgb, var(--agy-mb-c1, #ffffff) 32%, rgba(255,255,255,0.34)) 50%, rgba(255,255,255,0) 100%);",
+        "  pointer-events: none;",
+        "  animation: agyEffortSheen 6.5s ease-in-out infinite;",
+        "}",
+        /* 挡位 2：Medium — 丝滑星流（Pro 日常主力：双色液态流光底 + 律动能量点 + 5.0s 珍珠扫光） */
+        ".agy-mb-effort[data-effort-tier='medium'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 82%, #ffffff);",
+        "  background: linear-gradient(125deg, color-mix(in srgb, var(--agy-mb-c2, #6366f1) 28%, transparent) 0%, color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 22%, transparent) 50%, color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 24%, transparent) 100%);",
+        "  background-size: 200% 100%;",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 52%, rgba(255, 255, 255, 0.16));",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 0 11px color-mix(in srgb, var(--agy-mb-c2, #6366f1) 34%, transparent);",
+        "  animation: agyEffortHolo 7.2s ease-in-out infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='medium']::before {",
+        "  background: var(--agy-mb-c1, #ddd6fe);",
+        "  box-shadow: 0 0 4px #ffffff, 0 0 8px var(--agy-mb-c1, #ddd6fe);",
+        "  animation: agyEffortDotBreath 2.2s ease-in-out infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='medium']::after {",
+        "  content: '';",
+        "  position: absolute;",
+        "  inset: -2px 0;",
+        "  width: 42%;",
+        "  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, color-mix(in srgb, var(--agy-mb-c1, #ffffff) 36%, rgba(255,255,255,0.52)) 50%, rgba(255,255,255,0) 100%);",
+        "  pointer-events: none;",
+        "  animation: agyEffortSheen 5.0s ease-in-out infinite;",
+        "}",
+        /* 挡位 3：High — 深度炽亮态（高饱和三色流动 + ◆ 晶钻脉冲徽标 + 3.6s 炽亮斜扫光） */
+        ".agy-mb-effort[data-effort-tier='high'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 22%, #ffffff);",
+        "  text-shadow: 0 0 8px color-mix(in srgb, var(--agy-mb-c2, #6366f1) 58%, transparent);",
+        "  background: linear-gradient(125deg, color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 36%, transparent) 0%, color-mix(in srgb, var(--agy-mb-c2, #6366f1) 34%, transparent) 48%, color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 32%, transparent) 100%);",
+        "  background-size: 220% 100%;",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 72%, #ffffff);",
+        "  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 15px color-mix(in srgb, var(--agy-mb-c2, #6366f1) 48%, transparent), 0 0 7px color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 30%, transparent);",
+        "  animation: agyEffortHolo 5.4s ease infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='high']::before {",
+        "  content: '◆';",
+        "  width: auto;",
+        "  height: auto;",
+        "  background: none;",
+        "  box-shadow: none;",
+        "  font-size: 8px;",
+        "  line-height: 1;",
+        "  color: #ffffff;",
+        "  text-shadow: 0 0 5px #ffffff, 0 0 10px var(--agy-mb-c1, #ddd6fe);",
+        "  animation: agyEffortDotBreath 1.8s ease-in-out infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='high']::after {",
+        "  content: '';",
+        "  position: absolute;",
+        "  inset: -2px 0;",
+        "  width: 46%;",
+        "  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, color-mix(in srgb, var(--agy-mb-c1, #ffffff) 40%, rgba(255,255,255,0.68)) 50%, rgba(255,255,255,0) 100%);",
+        "  pointer-events: none;",
+        "  animation: agyEffortSheen 3.6s ease-in-out infinite;",
+        "}",
+        /* 挡位 4：Extra High / Max — 满血过载态（疾速全息极光 + 旋转闪烁 ✦ 星芒 + 呼吸双层光环 + 2.6s 金属扫光） */
+        ".agy-mb-effort[data-effort-tier='xhigh'] {",
+        "  color: #ffffff;",
+        "  text-shadow: 0 0 10px var(--agy-mb-c1, #ddd6fe);",
+        "  background: linear-gradient(120deg, color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 48%, transparent) 0%, color-mix(in srgb, var(--agy-mb-c2, #6366f1) 46%, transparent) 34%, color-mix(in srgb, var(--agy-mb-c3, #22d3ee) 48%, transparent) 68%, color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 50%, rgba(255,255,255,0.28)) 100%);",
+        "  background-size: 240% 100%;",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c1, #ddd6fe) 82%, #ffffff);",
+        "  animation: agyEffortHolo 3.6s ease infinite, agyEffortAuraPulse 3.0s ease-in-out infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='xhigh']::before {",
+        "  content: '✦';",
+        "  width: auto;",
+        "  height: auto;",
+        "  background: none;",
+        "  box-shadow: none;",
+        "  font-size: 10.5px;",
+        "  line-height: 1;",
+        "  color: #ffffff;",
+        "  text-shadow: 0 0 6px #ffffff, 0 0 12px var(--agy-mb-c1, #ddd6fe);",
+        "  animation: agyEffortStarTwinkle 2.6s ease-in-out infinite;",
+        "}",
+        ".agy-mb-effort[data-effort-tier='xhigh']::after {",
+        "  content: '';",
+        "  position: absolute;",
+        "  inset: -2px 0;",
+        "  width: 50%;",
+        "  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.78) 50%, rgba(255,255,255,0) 100%);",
+        "  pointer-events: none;",
+        "  animation: agyEffortSheen 2.6s ease-in-out infinite;",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-mb-effort[data-effort-tier='low'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 70%, #475569);",
+        "  background: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 8%, transparent);",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 22%, transparent);",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-mb-effort[data-effort-tier='medium'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 86%, #0f172a);",
+        "  background: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 14%, transparent);",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 34%, transparent);",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-mb-effort[data-effort-tier='high'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 92%, #0f172a);",
+        "  text-shadow: none;",
+        "  background: linear-gradient(125deg, color-mix(in srgb, var(--agy-mb-c1, #a78bfa) 22%, transparent), color-mix(in srgb, var(--agy-mb-c3, #38bdf8) 18%, transparent));",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 48%, transparent);",
+        "}",
+        "body:not(.dark):not(.dark-theme):not(.theme-dark) .agy-mb-effort[data-effort-tier='xhigh'] {",
+        "  color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 96%, #0f172a);",
+        "  text-shadow: none;",
+        "  background: linear-gradient(120deg, color-mix(in srgb, var(--agy-mb-c1, #c084fc) 26%, transparent), color-mix(in srgb, var(--agy-mb-c2, #a855f7) 24%, transparent), color-mix(in srgb, var(--agy-mb-c3, #38bdf8) 26%, transparent));",
+        "  border-color: color-mix(in srgb, var(--agy-mb-c2, #4f46e5) 58%, transparent);",
         "}",
         /* 控制中心大一统：模型头像光圈三种风格（aurora 默认 / wallpaper 跟随壁纸主色 / minimal 简约静默） */
         "html[data-agy-badge-style='wallpaper'] .agy-mb-halo {",
@@ -250,11 +413,6 @@
         "}",
         "html[data-agy-badge-style='wallpaper'] .agy-mb-ring {",
         "  background: conic-gradient(from 0deg, var(--agy-wp-accent, #a78bfa), rgba(255,255,255,0.88), var(--agy-wp-accent, #a78bfa)) !important;",
-        "}",
-        "html[data-agy-badge-style='wallpaper'] .agy-mb-effort {",
-        "  color: var(--agy-wp-accent, #ddd6fe) !important;",
-        "  background: color-mix(in srgb, var(--agy-wp-accent, #a78bfa) 16%, transparent) !important;",
-        "  border-color: color-mix(in srgb, var(--agy-wp-accent, #a78bfa) 34%, transparent) !important;",
         "}",
         "html[data-agy-badge-style='minimal'] .agy-mb-halo {",
         "  opacity: 0 !important;",
@@ -283,6 +441,15 @@
         "  background-size: 240% 100%;",
         "  -webkit-background-clip: text;",
         "  background-clip: text;",
+        "}",
+        /* 视口外历史徽章自动暂停所有 GPU 动画，长对话省电不发热 */
+        "." + BADGE_CLASS + ".is-offscreen .agy-mb-effort,",
+        "." + BADGE_CLASS + ".is-offscreen .agy-mb-effort::before,",
+        "." + BADGE_CLASS + ".is-offscreen .agy-mb-effort::after,",
+        "." + BADGE_CLASS + ".is-offscreen .agy-mb-ring,",
+        "." + BADGE_CLASS + ".is-offscreen .agy-mb-halo,",
+        "." + BADGE_CLASS + ".is-offscreen .agy-mb-status {",
+        "  animation-play-state: paused !important;",
         "}",
         "." + BADGE_CLASS + ".is-thinking .agy-mb-status {",
         "  display: block;",
@@ -395,10 +562,16 @@
 
       if (lower.indexOf("neon") >= 0) {
         symbol = "Ne";
-        c1 = "#c084fc"; c2 = "#a855f7"; c3 = "#38bdf8";
-        glow = "rgba(192, 132, 252, 0.68)";
-        coreHi = "rgba(62, 34, 92, 0.96)";
-        pillFg = "#e9d5ff"; pillBg = "rgba(168, 85, 247, 0.18)"; pillBorder = "rgba(192, 132, 252, 0.34)";
+        c1 = "#ddd6fe"; c2 = "#6366f1"; c3 = "#22d3ee";
+        glow = "rgba(99, 102, 241, 0.68)";
+        coreHi = "rgba(32, 34, 78, 0.96)";
+        pillFg = "#e0e7ff"; pillBg = "rgba(99, 102, 241, 0.20)"; pillBorder = "rgba(165, 180, 252, 0.44)";
+      } else if (lower.indexOf("helium") >= 0) {
+        symbol = "He";
+        c1 = "#e0f2fe"; c2 = "#38bdf8"; c3 = "#818cf8";
+        glow = "rgba(125, 211, 252, 0.62)";
+        coreHi = "rgba(30, 52, 82, 0.96)";
+        pillFg = "#e0f2fe"; pillBg = "rgba(56, 189, 248, 0.18)"; pillBorder = "rgba(186, 230, 253, 0.44)";
       } else if (lower.indexOf("argon") >= 0) {
         symbol = "Ar";
         c1 = "#a5b4fc"; c2 = "#818cf8"; c3 = "#6366f1";
@@ -407,10 +580,10 @@
         pillFg = "#c7d2fe"; pillBg = "rgba(99, 102, 241, 0.18)"; pillBorder = "rgba(129, 140, 248, 0.34)";
       } else if (lower.indexOf("hydrogen") >= 0) {
         symbol = "H";
-        c1 = "#38bdf8"; c2 = "#60a5fa"; c3 = "#22d3ee";
-        glow = "rgba(56, 189, 248, 0.66)";
-        coreHi = "rgba(22, 54, 78, 0.96)";
-        pillFg = "#bae6fd"; pillBg = "rgba(56, 189, 248, 0.16)"; pillBorder = "rgba(56, 189, 248, 0.32)";
+        c1 = "#6ee7b7"; c2 = "#14b8a6"; c3 = "#22d3ee";
+        glow = "rgba(20, 184, 166, 0.64)";
+        coreHi = "rgba(14, 58, 56, 0.96)";
+        pillFg = "#99f6e4"; pillBg = "rgba(20, 184, 166, 0.16)"; pillBorder = "rgba(110, 231, 183, 0.36)";
       } else if (lower.indexOf("carbon") >= 0) {
         symbol = "C";
         c1 = "#e2e8f0"; c2 = "#94a3b8"; c3 = "#38bdf8";
@@ -546,11 +719,24 @@
 
       row.appendChild(avatar);
       row.appendChild(meta);
+      if (visObserver) {
+        try { visObserver.observe(row); } catch (_) {}
+      }
       return row;
     }
 
+    function resolveEffortTier(effort) {
+      var low = String(effort || "").toLowerCase().trim();
+      if (!low) return "";
+      if (low.indexOf("extra") >= 0 || low.indexOf("xhigh") >= 0 || low.indexOf("max") >= 0) return "xhigh";
+      if (low.indexOf("high") >= 0) return "high";
+      if (low.indexOf("medium") >= 0 || low.indexOf("med") >= 0) return "medium";
+      if (low.indexOf("low") >= 0 || low.indexOf("min") >= 0) return "low";
+      return "medium";
+    }
+
     function updateBadgeElement(badge, profile, isThinking) {
-      var key = profile.name + "|" + profile.effort + "|" + profile.symbol + "|" + (isThinking ? "1" : "0");
+      var key = "t2|" + profile.name + "|" + profile.effort + "|" + profile.symbol + "|" + (isThinking ? "1" : "0");
       if (badge.getAttribute("data-agy-mb-key") === key) return;
       badge.setAttribute("data-agy-mb-key", key);
 
@@ -573,8 +759,10 @@
       if (effortEl) {
         if (profile.effort) {
           effortEl.textContent = profile.effort;
+          effortEl.setAttribute("data-effort-tier", resolveEffortTier(profile.effort));
           effortEl.style.display = "";
         } else {
+          effortEl.removeAttribute("data-effort-tier");
           effortEl.style.display = "none";
         }
       }
@@ -688,9 +876,25 @@
       observer.observe(root, { childList: true, subtree: true });
     }
 
+    function ensureVisObserver() {
+      if (visObserver || typeof IntersectionObserver !== "function") return;
+      try {
+        visObserver = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            var en = entries[i];
+            if (!en.target) continue;
+            en.target.classList.toggle("is-offscreen", !en.isIntersecting);
+          }
+        }, { root: null, rootMargin: "120px 0px" });
+      } catch (_) {
+        visObserver = null;
+      }
+    }
+
     function boot() {
       if (destroyed) return;
       ensureStyle();
+      ensureVisObserver();
       attachObserver();
       syncAllBadges();
       watchdogTimer = setInterval(function () {
@@ -705,6 +909,7 @@
         destroyed = true;
         if (watchdogTimer) { clearInterval(watchdogTimer); watchdogTimer = null; }
         if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
+        if (visObserver) { try { visObserver.disconnect(); } catch (_) {} visObserver = null; }
         observedRoot = null;
         var badges = document.querySelectorAll("." + BADGE_CLASS);
         for (var i = 0; i < badges.length; i++) {
