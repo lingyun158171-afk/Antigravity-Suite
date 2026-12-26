@@ -384,13 +384,18 @@
       }
     });
 
-    registerHandler("agy-wallpaper:open-folder", async () => {
+    registerHandler("agy-wallpaper:open-folder", async (_ev, sub) => {
       try {
         ensureDir();
-        if (shell && typeof shell.openPath === "function") {
-          await shell.openPath(WALLPAPER_DIR);
+        let targetDir = WALLPAPER_DIR;
+        if (sub === "season") {
+          const seasonDir = path.join(WALLPAPER_DIR, "season");
+          if (fs.existsSync(seasonDir)) targetDir = seasonDir;
         }
-        return { ok: true, dir: WALLPAPER_DIR };
+        if (shell && typeof shell.openPath === "function") {
+          await shell.openPath(targetDir);
+        }
+        return { ok: true, dir: targetDir };
       } catch (err) {
         return { ok: false, error: String(err && err.message ? err.message : err) };
       }

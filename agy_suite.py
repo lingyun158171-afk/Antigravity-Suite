@@ -36,6 +36,7 @@ SLIDER_HELPER = SUITE_DIR / "apply_slider_inplace.cjs"
 VBS_LAUNCHER = SUITE_DIR / "launch_agy.vbs"
 
 ZH_MARKER = "AGY_ZH_ENGINE_START"
+ENABLE_ZH = False  # 官方已推出原生中文 UI，关闭外挂汉化（mods/localization 保留作备份）
 SLIDER_MARKER = "__AG_CODEX_EFFORT_SLIDER_START__"
 WALLPAPER_PRELOAD_MARKER = "__AGY_WALLPAPER_PRELOAD_START__"
 WALLPAPER_IPC_MARKER = "__AGY_WALLPAPER_IPC_START__"
@@ -236,8 +237,10 @@ def verify_asar_integrity(asar_path: Path, expected_version: str | None = None) 
         raise RuntimeError(f"Version mismatch after patch: expected {expected_version}, got {pkg_version}")
     if not preload_text:
         raise RuntimeError("Missing dist/preload.js after patch")
-    if ZH_MARKER not in preload_text:
+    if ENABLE_ZH and ZH_MARKER not in preload_text:
         raise RuntimeError("Localization marker missing after patch")
+    if (not ENABLE_ZH) and ZH_MARKER in preload_text:
+        raise RuntimeError("Unexpected localization marker present while ENABLE_ZH is False")
     if SLIDER_MARKER not in preload_text:
         raise RuntimeError("Effort slider marker missing after patch")
     if WALLPAPER_PRELOAD_MARKER not in preload_text:
@@ -248,7 +251,8 @@ def verify_asar_integrity(asar_path: Path, expected_version: str | None = None) 
         raise RuntimeError("Wallpaper IPC marker missing in dist/main.js")
     if ls_text is not None and not LS_CSRF_RE.search(ls_text):
         raise RuntimeError("Language server CSRF credential marker missing in baseLsArgs inside dist/languageServer.js")
-    print(f"[OK] app.asar 完整性校验通过（共校验 {checked} 个条目，v{pkg_version}，汉化 + 滑条 + 额度凭据 + 壁纸工坊 + 模型光圈均已就位）")
+    parts = (["汉化"] if ENABLE_ZH else []) + ["滑条", "额度凭据", "壁纸工坊", "模型光圈"]
+    print(f"[OK] app.asar 完整性校验通过（共校验 {checked} 个条目，v{pkg_version}，{' + '.join(parts)} 均已就位）")
 
 
 def official_backup_path(version: str) -> Path:
@@ -375,7 +379,12 @@ def cmd_status(app_dir: Path) -> int:
     bak = official_backup_path(ver) if info["version"] else None
     print(f"  安装目录     : {app_dir}")
     print(f"  当前版本     : v{ver}")
-    print(f"  [1] 汉化引擎 : {'已注入' if info['has_zh'] else '未注入（需重新装入）'}")
+    zh_status = (
+        ("已注入" if info["has_zh"] else "未注入（需重新装入）")
+        if ENABLE_ZH
+        else ("已关闭（使用官方原生中文）" if not info["has_zh"] else "残留旧汉化（建议重装以移除）")
+    )
+    print(f"  [1] 汉化引擎 : {zh_status}")
     print(f"  [2] 推理滑条 : {'已注入' if info['has_slider'] else '未注入（需重新装入）'}")
     print(f"  [3] 壁纸工坊 : {'已注入' if info['has_wallpaper'] else '未注入（需重新装入）'}")
     print(f"  [4] 模型光圈 : {'已注入' if info.get('has_model_badge') else '未注入（需重新装入）'}")
@@ -417,17 +426,20 @@ def cmd_patch(app_dir: Path, launch_after: bool = False, skip_dashboard: bool = 
                 pass
 
     try:
-        # Step 1: Localization (auto-fetch official upstream on first run, apply local conflict guard)
-        if not ensure_localization_mod():
-            raise RuntimeError("无法获取一键汉化组件（请检查网络连接或代理设置）")
-        loc_script = LOC_DIR / "localize.py"
-        print("\n[2/4] 正在注入一键汉化...")
-        r1 = subprocess.run(
-            [find_python_exe(gui=False), str(loc_script), "apply", "--path", str(resources), "--yes"],
-            cwd=str(LOC_DIR),
-        )
-        if r1.returncode != 0:
-            raise RuntimeError(f"汉化脚本返回错误码 {r1.returncode}")
+        # Step 1: Localization (optional; disabled when official native Chinese UI is used)
+        if ENABLE_ZH:
+            if not ensure_localization_mod():
+                raise RuntimeError("无法获取一键汉化组件（请检查网络连接或代理设置）")
+            loc_script = LOC_DIR / "localize.py"
+            print("\n[2/4] 正在注入一键汉化...")
+            r1 = subprocess.run(
+                [find_python_exe(gui=False), str(loc_script), "apply", "--path", str(resources), "--yes"],
+                cwd=str(LOC_DIR),
+            )
+            if r1.returncode != 0:
+                raise RuntimeError(f"汉化脚本返回错误码 {r1.returncode}")
+        else:
+            print("\n[2/4] 已跳过外挂汉化（ENABLE_ZH=False，使用官方原生中文）")
 
         # Step 2: Effort slider (in-place on top of localized app.asar)
         if not SLIDER_HELPER.is_file():
@@ -507,7 +519,7 @@ def cmd_launch(app_dir: Path, from_launcher: bool = False, extra_args: list[str]
     asar = app_dir / "resources" / "app.asar"
     info = inspect_asar(asar)
 
-    if info["exists"] and info["has_zh"] and info["has_slider"] and info["has_wallpaper"] and info.get("has_model_badge"):
+    if info["exists"] and (info["has_zh"] == ENABLE_ZH) and info["has_slider"] and info["has_wallpaper"] and info.get("has_model_badge"):
         # Fast path: everything already patched & installed, launch immediately!
         launch_antigravity(app_dir, extra_args=extra_args)
         return 0
