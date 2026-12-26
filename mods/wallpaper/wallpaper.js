@@ -2550,11 +2550,18 @@
         "}",
         "[data-agy-usage-submenu='1'] {",
         "  width: 356px !important;",
+        "  max-height: min(82vh, 540px) !important;",
+        "  height: auto !important;",
+        "  overflow-y: auto !important;",
         "  border-radius: 22px !important;",
         "  padding: 13px !important;",
         "  transform-origin: 0% 75% !important;",
         "  animation: agyUsageSubmenuSpringIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both !important;",
         "  will-change: transform, opacity !important;",
+        "}",
+        "[data-agy-usage-submenu='1'] [data-testid='model-quota-panel'] {",
+        "  max-height: none !important;",
+        "  height: auto !important;",
         "}",
         "[data-agy-usage-submenu='1'] .agy-usage-sec-title {",
         "  font-size: 11px !important; font-weight: 600 !important; letter-spacing: 0.06em !important;",
@@ -2563,7 +2570,7 @@
         "body:not(.dark):not(.dark-theme):not(.theme-dark) [data-agy-usage-submenu='1'] .agy-usage-sec-title {",
         "  color: rgba(15, 23, 42, 0.52) !important;",
         "}",
-        "[data-agy-usage-submenu='1'] .custom-scrollbar { gap: 10px !important; overflow: visible !important; }",
+        "[data-agy-usage-submenu='1'] .custom-scrollbar { gap: 10px !important; max-height: none !important; height: auto !important; overflow: visible !important; padding-bottom: 8px !important; }",
         "[data-agy-usage-submenu='1'] .agy-usage-group-card {",
         "  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important;",
         "  padding: 0 !important; margin: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important;",
@@ -7976,8 +7983,9 @@
         }
 
         var hasCtxPanel = !!overlay.querySelector('[data-testid="context-usage-panel"]');
-        var quotaPanelEl = overlay.querySelector('[data-testid="model-quota-panel"]');
-        var isUsageSubmenu = !hasCtxPanel && !!quotaPanelEl && !overlay.querySelector('[role="menuitem"]');
+        var hasModelPanel = !!overlay.querySelector('[data-testid="model-selector-panel"]');
+        var quotaPanelEl = overlay.querySelector(':scope > [data-testid="model-quota-panel"]') || (!hasModelPanel ? overlay.querySelector('[data-testid="model-quota-panel"]') : null);
+        var isUsageSubmenu = !hasCtxPanel && !hasModelPanel && !!quotaPanelEl;
         if (!hasCtxPanel && !isUsageSubmenu) {
           var txt = overlay.textContent || "";
           if (txt.indexOf("上下文窗口") < 0 && !/context\s+window/i.test(txt)) continue;
